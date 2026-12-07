@@ -12,7 +12,7 @@ templates:
 
 
 data_config:
-    - path: data/main_common.json
+    - data_path: data/main_common.json
       template_name: example
       lang: en
       version: 'xxxx'
