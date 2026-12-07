@@ -1,0 +1,18 @@
+json_directory: "./data"
+template_directory: "./templates/"
+sites_directory:  "./generation_artifacts"
+js_asset_path: "/assets/js/"
+css_asset_path: "/assets/css/"
+stun_version: True
+keys_schema_disable: True
+
+templates:
+    - template_name: example
+      lang: en
+
+
+data_config:
+    - data_path: data/main_common.json
+      template_name: example
+      lang: en
+      version: 'xxxx'
