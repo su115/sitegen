@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09090b">
+  <title>{{ c_data.title_data }}</title>
+  {{ inline_blocks.css_link | safe |indent}}
+  {{ inline_blocks.js_link | safe |indent}}
+</head>
+
+<body>
+  <main class="container">
+    {{ inline_blocks.bb_block_part1 | safe | indent }}
+
+    {{ inline_blocks.cc_block | safe | indent }}
+
+    {{ inline_blocks.bb_block_part2 | safe | indent }}
+
+
+  </main>
+  <footer>
+    Powered by <strong>Sitegen</strong> ·
+    <span id="year"></span>
+    <br>
+      {{ c_data.foter_data }}
+  </footer>
+</body>

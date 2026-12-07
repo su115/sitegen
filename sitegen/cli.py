@@ -1,0 +1,75 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import typer
+
+from sitegen.core.controller import Controller
+
+app = typer.Typer(
+    name="sitegen",
+    help=(
+        "🚀 SiteGen — block-based static site generator\n\n"
+        "A deterministic build system for multi-language websites.\n\n"
+        "Each site is defined as a JSON block graph and rendered into static HTML.\n"
+    ),
+    add_completion=True,
+    rich_markup_mode="rich",
+    pretty_exceptions_enable=False,
+)
+
+
+def get_templates() -> list[dict[str, str]]:
+    cont = Controller().load_config()
+    return cont.templates
+
+
+def complete_template(incomplete: str) -> list[str]:
+    templates = [k["template_name"] for k in get_templates()]
+    return [t for t in templates if t.startswith(incomplete)]
+
+
+def complete_lang(ctx: typer.Context, incomplete: str) -> list[str]:
+    temp = ctx.params.get("template")
+
+    langs = [k["lang"] for k in get_templates() if k["template_name"] == temp]
+    return [lang for lang in langs if lang.startswith(incomplete)]
+
+
+@app.command(help="List available sites")
+def templates() -> None:  # pragma: no cover
+    result: dict[str, list[str]] = {}
+    for item in get_templates():
+        if item["template_name"] not in result:
+            result[item["template_name"]] = []
+        result[item["template_name"]].append(item["lang"])
+
+    for template_name, langs in result.items():
+        print(f"{str(template_name).ljust(30)} {langs}")
+
+
+@app.command(help="Validate all blocks and build final static HTML site")
+def build(
+    template: str = typer.Option(..., "--template", autocompletion=complete_template),
+    lang: str = typer.Option(..., "--lang", autocompletion=complete_lang),
+    data: str = typer.Option(..., "--data", help="Path to content data file or directory"),
+    version: str = typer.Option("", "--version", help="Assets version"),
+) -> None:
+    print("Building ...")
+    Controller().load_config().build(template_name=template, lang=lang, content_data_path=Path(data), version=version)
+
+
+@app.command(help=("Initialize basic framewaork files."))
+def init() -> None:
+    print("Initializing...")
+    Controller().initialize_skeleton()
+
+
+@app.command(help=("Initialize basic framewaork files."))
+def regenerate() -> None:
+    print("Initializing...")
+    Controller().load_config().regenerate()
+
+
+if __name__ == "__main__":  # pragma: no cover
+    app()

@@ -1,0 +1,54 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Application Configuration",
+  "type": "object",
+  "properties": {
+    "json_directory": {"type": "string","minLength": 1},
+    "template_directory": {"type": "string","minLength": 1},
+    "sites_directory": {"type": "string","minLength": 1},
+    "keys_schema_disable": {"type": "boolean"},
+    "stun_version": {"type": "boolean"},
+    "js_asset_path": {"type": "string", "minLength": 1},
+    "css_asset_path": {"type": "string", "minLength": 1},
+    "templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "template_name": {"type": "string","minLength": 1},
+          "lang": {"type": "string","minLength": 2}
+        },
+        "required": ["template_name", "lang"],
+        "additionalProperties": false
+      }
+    },
+  
+  "data_config": {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "data_path": {"type": "string","minLength": 1},
+            "lang": {"type": "string","minLength": 2},
+            "template_name": {"type": "string","minLength": 1},
+            "version": {"type": "string","minLength": 1}
+        },
+        "required": ["template_name", "lang", "data_path","version"],
+        "additionalProperties": false
+    }
+}
+  },
+  "required": [
+    "json_directory",
+    "template_directory",
+    "sites_directory",
+    "stun_version",
+    "templates",
+    "js_asset_path",
+    "css_asset_path",
+    "keys_schema_disable"
+  ],
+  "additionalProperties": false
+}
+
