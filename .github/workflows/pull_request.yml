@@ -3,7 +3,7 @@ name: Sitegen pull request workflow
 on:
   pull_request:
     branches:
-      - master
+      - main
 jobs:
   test:
     runs-on: ubuntu-latest
