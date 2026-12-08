@@ -85,11 +85,14 @@ class BlockHandler:
     def _sort_order_by_dependecies(cls, root_name: str, blocks: list[Block]) -> list[Block]:
         graph = {b.block_name: b.inline_blocks for b in blocks}
         temp = set()
+        visited = set()
         result = []
 
         def dfs(node: str) -> None:
             if node in temp:
                 raise ValueError(f"Cycle detected at {node}")
+            if node in visited:
+                return
             temp.add(node)
             for dep in graph.get(node, []):
                 if dep not in graph:
@@ -97,6 +100,7 @@ class BlockHandler:
                 dfs(node=dep)
             temp.remove(node)
             result.append(node)
+            visited.add(node)
 
         dfs(root_name)
         name_to_block = {b.block_name: b for b in blocks}

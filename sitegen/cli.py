@@ -5,6 +5,7 @@ from pathlib import Path
 import typer
 
 from sitegen.core.controller import Controller
+from sitegen.helpers.helper import filesize
 
 app = typer.Typer(
     name="sitegen",
@@ -59,7 +60,7 @@ def build(
     Controller().load_config().build(template_name=template, lang=lang, content_data_path=Path(data), version=version)
 
 
-@app.command(help=("Initialize basic framewaork files."))
+@app.command(help=("Initialize basic framework files."))
 def init() -> None:
     print("Initializing...")
     Controller().initialize_skeleton()
@@ -69,6 +70,12 @@ def init() -> None:
 def regenerate() -> None:
     print("Initializing...")
     Controller().load_config().regenerate()
+
+
+@app.command(help=("Get all filles size."))
+def size() -> None:
+    sites_dir = Controller().load_config().sites_directory
+    filesize(sites_dir)
 
 
 if __name__ == "__main__":  # pragma: no cover

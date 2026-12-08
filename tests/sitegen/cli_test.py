@@ -2,7 +2,7 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from sitegen.cli import build, complete_lang, complete_template, get_templates, init, regenerate
+from sitegen.cli import build, complete_lang, complete_template, get_templates, init, regenerate, size
 
 PATH = "sitegen.cli"
 
@@ -32,6 +32,13 @@ class CliTest(TestCase):
 
         mock_init.assert_called_once()
         mock_init.return_value.initialize_skeleton.assert_called_once()
+
+    @patch(PATH + '.filesize',autospec=True)
+    @patch(PATH + ".Controller", autospec=True)
+    def test_size(self, mock_cont, mock_fsize):
+        size()
+
+        mock_fsize.assert_called_once_with(mock_cont.return_value.load_config.return_value.sites_directory)
 
 
 TEMPLATES = [

@@ -42,13 +42,23 @@ class Collector:
         return ""
 
     @classmethod
-    def collect_assets(cls, blocks: list[Block], template_dir: Path, minify: bool = False) -> dict[str, str]:
+    def collect_assets(cls, blocks: list[Block], template_dir: Path, minify: bool = False, add_comment: bool = False) -> dict[str, str]:
         text_css = []
         text_js = []
         blocks.reverse()
         for block in blocks:
+            if add_comment:
+                start = f"/* {block.block_name} START */"
+                text_css.append(start)
+                text_js.append(start)
+
             text_css.append(cls._get_asset_content(template_dir, block.block_name, ".css"))
             text_js.append(cls._get_asset_content(template_dir, block.block_name, ".js"))
+
+            if add_comment:
+                end = f"/* {block.block_name} END */"
+                text_css.append(end)
+                text_js.append(end)
 
         blocks.reverse()
         if minify:

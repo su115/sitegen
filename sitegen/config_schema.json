@@ -10,6 +10,7 @@
     "keys_schema_disable": {"type": "boolean"},
     "stun_version": {"type": "boolean"},
     "minify": {"type": "boolean"},
+    "auto_comments": {"type": "boolean"},
     "js_asset_path": {"type": "string", "minLength": 1},
     "css_asset_path": {"type": "string", "minLength": 1},
     "templates": {
@@ -46,6 +47,7 @@
     "sites_directory",
     "stun_version",
     "minify",
+    "auto_comments",
     "templates",
     "js_asset_path",
     "css_asset_path",

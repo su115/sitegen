@@ -44,6 +44,7 @@ class ControllerLoadConfigTest(TestCase):
             "stun_version": True,
             "keys_schema_disable": True,
             "minify": True,
+            "auto_comments": True,
             "templates": expected_templates,
             "data_config": expected_data_config,
         }
@@ -64,6 +65,7 @@ class ControllerLoadConfigTest(TestCase):
         self.assertEqual(True, c.stun_version)
         self.assertEqual(True, c.keys_schema_disable)
         self.assertEqual(True, c.minify)
+        self.assertEqual(True, c.auto_comments)
         self.assertEqual(expected_templates, c.templates)
         self.assertEqual(expected_data_config, c.data_config)
     
@@ -309,9 +311,9 @@ call(self.c, content_path="content_data_path"),
 
         self.assertEqual("MAIN", result)
         mock_gt.assert_called_once_with(self.c, "t_name")
-        mock_col.assert_called_once_with(template_dir=mock_gt.return_value, blocks=blocks, minify=self.c.minify)
+        mock_col.assert_called_once_with(template_dir=mock_gt.return_value, blocks=blocks, minify=self.c.minify, add_comment=self.c.auto_comments)
         mock_cr_assets.assert_called_once_with(self.c, assets_dict=mock_col.return_value, template_name="t_name", version="version")
-        mock_j2.assert_called_once_with(template_dir=mock_gt.return_value, content_data="content_data", content_keys="content_keys")
+        mock_j2.assert_called_once_with(template_dir=mock_gt.return_value, content_data="content_data", content_keys="content_keys",add_html_comment=self.c.auto_comments)
 
     def test__write_template_content(self):
         site_file = Mock()
