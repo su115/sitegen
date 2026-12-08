@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import minify_html
 import yaml
 
 from sitegen.core.collector import Collector
@@ -28,6 +29,7 @@ class Controller:
         self.sites_directory: Path
         self.keys_schema_disable: bool = False
         self.stun_version: bool = False
+        self.minify: bool = False
         self.js_asset_path: Path
         self.css_asset_path: Path
 
@@ -59,6 +61,7 @@ class Controller:
         self.sites_directory = Path(config_yaml["sites_directory"])
         self.keys_schema_disable = config_yaml["keys_schema_disable"]
         self.stun_version = config_yaml["stun_version"]
+        self.minify = config_yaml["minify"]
 
         self._templates = config_yaml["templates"]
         # [{"template_name": s["template_name"], "lang": s["lang"]} for s in config_yaml["templates"]]
@@ -143,15 +146,22 @@ class Controller:
     def _parse_template(self, blocks: list[Block], template_name: str, content_data: Content, content_keys: Content, version: str) -> str:
         template_dir = self._get_template_dir(template_name)
 
-        assets = Collector.collect_assets(template_dir=template_dir, blocks=blocks)
+        assets = Collector.collect_assets(template_dir=template_dir, blocks=blocks, minify=self.minify)
         block_dict = self._create_asset_links(assets_dict=assets, template_name=template_name, version=version)
         parser = Jinja2Parser(template_dir=template_dir, content_data=content_data, content_keys=content_keys)
         for block in blocks:
             block_dict.update(parser.parse_block(block=block, inline_blocks=block_dict))
         return block_dict[ENTRY_POINT]
 
-    def _write_template_content(self, template_name: str, lang: str, file_content: str) -> None:
+    def _write_template_content(self, template_name: str, lang: str, file_content: str, minify: bool = False) -> None:
         site_file = self.sites_directory / f"{template_name}_{lang}.html"
+        if self.minify:
+            file_content = minify_html.minify(
+                file_content,
+                minify_css=self.minify,
+                minify_js=self.minify,
+                remove_processing_instructions=True,
+            )
         site_file.write_text(file_content)
         self.build_artifacts.append(site_file)
         print(f"Generated {site_file!s} [OK]")

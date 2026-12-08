@@ -87,15 +87,33 @@ class CollectorCollectAssetsTest(TestCase):
     @patch(PATH + ".rjsmin.jsmin", side_effect=get_same, autospec=True)
     @patch(PATH + ".rcssmin.cssmin", side_effect=get_same, autospec=True)
     @patch(PATH + ".Collector._get_asset_content", autospec=True)
-    def test_ok(self, mock_gac, mock_css, mock_js):
+    def test_with_minify(self, mock_gac, mock_css, mock_js):
         mock_gac.side_effect = get_asset_content
         blocks = [Mock(block_name="b1"), Mock(block_name="b2")]
         expected = {"block_css": "t_dir/b2.css\nt_dir/b1.css", "block_js": "t_dir/b2.js\nt_dir/b1.js"}
 
-        result = Collector.collect_assets(blocks, "t_dir")
+        result = Collector.collect_assets(blocks, "t_dir", minify=True)
 
         self.assertEqual(expected, result)
         self.assertEqual("b1", blocks[0].block_name)
         self.assertEqual("b2", blocks[1].block_name)
         mock_css.assert_called_once_with(expected["block_css"])
         mock_js.assert_called_once_with(expected["block_js"])
+
+    @patch(PATH + ".rjsmin.jsmin", autospec=True)
+    @patch(PATH + ".rcssmin.cssmin",  autospec=True)
+    @patch(PATH + ".Collector._get_asset_content", autospec=True)
+    def test_without_minify(self, mock_gac, mock_css, mock_js):
+        mock_gac.side_effect = get_asset_content
+        blocks = [Mock(block_name="b1"), Mock(block_name="b2")]
+        expected = {"block_css": "t_dir/b2.css\nt_dir/b1.css", "block_js": "t_dir/b2.js\nt_dir/b1.js"}
+
+        result = Collector.collect_assets(blocks, "t_dir", minify=False)
+
+        self.assertEqual(expected, result)
+        self.assertEqual("b1", blocks[0].block_name)
+        self.assertEqual("b2", blocks[1].block_name)
+        mock_css.assert_not_called()
+        mock_js.assert_not_called()
+
+

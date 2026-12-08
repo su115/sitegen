@@ -5,6 +5,8 @@ js_asset_path: "/assets/js/"
 css_asset_path: "/assets/css/"
 stun_version: True
 keys_schema_disable: True
+minify: True
+
 
 templates:
     - template_name: example
