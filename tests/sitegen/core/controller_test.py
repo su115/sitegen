@@ -180,20 +180,13 @@ class ControllerBuildTest(TestCase):
         mock_v.assert_called_once_with(5)
         mock_v.return_value.verify_json_by_path.assert_called_once_with("schema_path", content.get_content_dict.return_value)
 
-    def test__load_not_exists(self):
-        content_path = Mock()
-        content_path.exists.return_value = False
-
-        with self.assertRaises(ValueError):
-            self.c._load_content(content_path,{})
-
     def test__load_exists(self):
         content_path = Mock()
         content_path.exists.return_value = True
         content_path.read_text.return_value = b'{"key": "value"}'
-        expected = {"key": "value",'common':'data'}
+        expected = {"key": "value"}
 
-        result = self.c._load_content(content_path,{'common':'data'})
+        result = self.c._load_content(content_path)
 
         self.assertEqual(expected, result.get_content_dict())
 
@@ -280,14 +273,11 @@ class ControllerBuildTest(TestCase):
         template_dir.__truediv__.side_effect = get_same
         self.c.template_directory.__truediv__.side_effect = get_same
         mock_gt.return_value = template_dir
-        content_common_data = Mock()
-        content_common_data.get_content_dict.return_value= 'content_common_data'
-        mock_load.side_effect = [content_common_data,"content_keys", "content_data"]
+        mock_load.side_effect = ["content_keys", "content_data"]
         expected = ("content_keys", "content_data")
         load_calls = [
-call(self.c, content_path="content_common_data_ua.json",content_dict={}), 
-call(self.c, content_path="content_keys_ua.json",content_dict={}), 
-call(self.c, content_path="content_data_path",content_dict="content_common_data")
+call(self.c, content_path="content_keys_ua.json"), 
+call(self.c, content_path="content_data_path"),
 ]
         val_calls = [
             call(self.c, content="content_data", schema_path="content_data.schema"),

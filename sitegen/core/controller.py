@@ -91,12 +91,9 @@ class Controller:
         sc.verify_json_by_path(schema_path, content.get_content_dict())
         print(f"Validate {schema_path}.")
 
-    def _load_content(self, content_path: Path, content_dict: dict[str, Any]) -> Content:
-        if not content_path.exists():
-            msg = f"File not found {str(content_path)!r}"
-            raise ValueError(msg)
+    def _load_content(self, content_path: Path) -> Content:
         raw_content = content_path.read_text(encoding="utf-8")
-        content_dict.update(json.loads(raw_content))
+        content_dict: dict[str, Any] = json.loads(raw_content)
         return Content().setup_fields(**content_dict)
 
     def _create_asset_file(self, rel_path: Path, content: str) -> str:
@@ -134,11 +131,9 @@ class Controller:
         content_keys_path = template_dir / f"content_keys_{lang}.json"
         content_keys_schema_path = template_dir / "content_keys.schema"
         content_data_schema_path = template_dir / "content_data.schema"
-        content_common_data_path = self.template_directory / f"content_common_data_{lang}.json"
-        content_common_data = self._load_content(content_path=content_common_data_path, content_dict={})
 
-        content_keys = self._load_content(content_path=content_keys_path, content_dict={})
-        content_data = self._load_content(content_path=content_data_path, content_dict=content_common_data.get_content_dict())
+        content_keys = self._load_content(content_path=content_keys_path)
+        content_data = self._load_content(content_path=content_data_path)
 
         self._validate_content(content=content_data, schema_path=content_data_schema_path)
         if not self.keys_schema_disable:
