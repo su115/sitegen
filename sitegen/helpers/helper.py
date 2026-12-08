@@ -9,6 +9,6 @@ def filesize(directory: Path) -> int:
         if file.is_file():
             size = file.stat().st_size
             total_size += size
-            print(f"File:\t\t{size / 1024:.2f} KB\t\t{file!s}")
-    print(f"Summary:\t{total_size / 1024:.2f} KB")
+            print(f"{'File:':<15}{size / 1024:>10.2f} KB    {file!s}")
+    print(f"{'Summary:':<15}{total_size / 1024:>10.2f} KB")
     return total_size
