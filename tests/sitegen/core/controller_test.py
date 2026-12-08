@@ -43,6 +43,7 @@ class ControllerLoadConfigTest(TestCase):
             "css_asset_path": "/assets/css/",
             "stun_version": True,
             "keys_schema_disable": True,
+            "minify": True,
             "templates": expected_templates,
             "data_config": expected_data_config,
         }
@@ -62,9 +63,10 @@ class ControllerLoadConfigTest(TestCase):
         self.assertEqual("/assets/css", str(c.css_asset_path))
         self.assertEqual(True, c.stun_version)
         self.assertEqual(True, c.keys_schema_disable)
+        self.assertEqual(True, c.minify)
         self.assertEqual(expected_templates, c.templates)
         self.assertEqual(expected_data_config, c.data_config)
-
+    
 
 class ControllerInitializeSkelTest(TestCase):
     @patch(PATH + ".Path")
@@ -170,6 +172,7 @@ class ControllerBuildTest(TestCase):
         self.c.stun_version = False
         self.c.js_asset_path = MagicMock()
         self.c.css_asset_path = MagicMock()
+        self.c.minify = True
 
     @patch(PATH + ".SchemaValidator", autospec=True)
     def test_validate_content(self, mock_v):
@@ -180,20 +183,13 @@ class ControllerBuildTest(TestCase):
         mock_v.assert_called_once_with(5)
         mock_v.return_value.verify_json_by_path.assert_called_once_with("schema_path", content.get_content_dict.return_value)
 
-    def test__load_not_exists(self):
-        content_path = Mock()
-        content_path.exists.return_value = False
-
-        with self.assertRaises(ValueError):
-            self.c._load_content(content_path,{})
-
     def test__load_exists(self):
         content_path = Mock()
         content_path.exists.return_value = True
         content_path.read_text.return_value = b'{"key": "value"}'
-        expected = {"key": "value",'common':'data'}
+        expected = {"key": "value"}
 
-        result = self.c._load_content(content_path,{'common':'data'})
+        result = self.c._load_content(content_path)
 
         self.assertEqual(expected, result.get_content_dict())
 
@@ -280,14 +276,11 @@ class ControllerBuildTest(TestCase):
         template_dir.__truediv__.side_effect = get_same
         self.c.template_directory.__truediv__.side_effect = get_same
         mock_gt.return_value = template_dir
-        content_common_data = Mock()
-        content_common_data.get_content_dict.return_value= 'content_common_data'
-        mock_load.side_effect = [content_common_data,"content_keys", "content_data"]
+        mock_load.side_effect = ["content_keys", "content_data"]
         expected = ("content_keys", "content_data")
         load_calls = [
-call(self.c, content_path="content_common_data_ua.json",content_dict={}), 
-call(self.c, content_path="content_keys_ua.json",content_dict={}), 
-call(self.c, content_path="content_data_path",content_dict="content_common_data")
+call(self.c, content_path="content_keys_ua.json"), 
+call(self.c, content_path="content_data_path"),
 ]
         val_calls = [
             call(self.c, content="content_data", schema_path="content_data.schema"),
@@ -316,7 +309,7 @@ call(self.c, content_path="content_data_path",content_dict="content_common_data"
 
         self.assertEqual("MAIN", result)
         mock_gt.assert_called_once_with(self.c, "t_name")
-        mock_col.assert_called_once_with(template_dir=mock_gt.return_value, blocks=blocks)
+        mock_col.assert_called_once_with(template_dir=mock_gt.return_value, blocks=blocks, minify=self.c.minify)
         mock_cr_assets.assert_called_once_with(self.c, assets_dict=mock_col.return_value, template_name="t_name", version="version")
         mock_j2.assert_called_once_with(template_dir=mock_gt.return_value, content_data="content_data", content_keys="content_keys")
 
@@ -328,6 +321,19 @@ call(self.c, content_path="content_data_path",content_dict="content_common_data"
         site_file.write_text.assert_called_once_with("file_content")
         self.c.sites_directory.__truediv__.assert_called_once_with("template_name_lang.html")
         self.assertEqual(1, len(self.c.build_artifacts))
+
+    @patch(PATH+'.minify_html.minify')
+    def test__write_template_content_with_minify(self, mock_min):
+        site_file = Mock()
+        self.c.sites_directory.__truediv__.return_value = site_file
+
+        self.c._write_template_content("template_name", "lang", "file_content")
+        site_file.write_text.assert_called_once_with(mock_min.return_value)
+        mock_min.assert_called_once_with('file_content',minify_css=self.c.minify,minify_js=self.c.minify,remove_processing_instructions=True)
+        self.c.sites_directory.__truediv__.assert_called_once_with("template_name_lang.html")
+        self.assertEqual(1, len(self.c.build_artifacts))
+        
+
 
     def test__get_template_dir(self):
         result = self.c._get_template_dir("template_name")

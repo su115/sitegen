@@ -42,7 +42,7 @@ class Collector:
         return ""
 
     @classmethod
-    def collect_assets(cls, blocks: list[Block], template_dir: Path) -> dict[str, str]:
+    def collect_assets(cls, blocks: list[Block], template_dir: Path, minify: bool = False) -> dict[str, str]:
         text_css = []
         text_js = []
         blocks.reverse()
@@ -51,7 +51,12 @@ class Collector:
             text_js.append(cls._get_asset_content(template_dir, block.block_name, ".js"))
 
         blocks.reverse()
+        if minify:
+            return {
+                "block_css": rcssmin.cssmin("\n".join(text_css)),
+                "block_js": rjsmin.jsmin("\n".join(text_js)),
+            }
         return {
-            "block_css": rcssmin.cssmin("\n".join(text_css)),
-            "block_js": rjsmin.jsmin("\n".join(text_js)),
+            "block_css": "\n".join(text_css),
+            "block_js": "\n".join(text_js),
         }
