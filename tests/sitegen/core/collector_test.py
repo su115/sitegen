@@ -84,35 +84,51 @@ def get_same(e):
 
 
 class CollectorCollectAssetsTest(TestCase):
+    def setUp(self):
+        self.expected_with_comments =  {'block_css': '/* b2 START */\nt_dir/b2.css\n/* b2 END */\n/* b1 START */\nt_dir/b1.css\n/* b1 END */', 'block_js': '/* b2 START */\nt_dir/b2.js\n/* b2 END */\n/* b1 START */\nt_dir/b1.js\n/* b1 END */'}
+
+        self.expected = {'block_css': 't_dir/b2.css\nt_dir/b1.css', 'block_js': 't_dir/b2.js\nt_dir/b1.js'}
+        self.blocks = [Mock(block_name="b1"), Mock(block_name="b2")]
+
     @patch(PATH + ".rjsmin.jsmin", side_effect=get_same, autospec=True)
     @patch(PATH + ".rcssmin.cssmin", side_effect=get_same, autospec=True)
     @patch(PATH + ".Collector._get_asset_content", autospec=True)
     def test_with_minify(self, mock_gac, mock_css, mock_js):
         mock_gac.side_effect = get_asset_content
-        blocks = [Mock(block_name="b1"), Mock(block_name="b2")]
-        expected = {"block_css": "t_dir/b2.css\nt_dir/b1.css", "block_js": "t_dir/b2.js\nt_dir/b1.js"}
 
-        result = Collector.collect_assets(blocks, "t_dir", minify=True)
-
-        self.assertEqual(expected, result)
-        self.assertEqual("b1", blocks[0].block_name)
-        self.assertEqual("b2", blocks[1].block_name)
-        mock_css.assert_called_once_with(expected["block_css"])
-        mock_js.assert_called_once_with(expected["block_js"])
+        result = Collector.collect_assets(self.blocks, "t_dir", minify=True)
+        print(result)
+        self.assertEqual(self.expected, result)
+        self.assertEqual("b1", self.blocks[0].block_name)
+        self.assertEqual("b2", self.blocks[1].block_name)
+        mock_css.assert_called_once_with(self.expected["block_css"])
+        mock_js.assert_called_once_with(self.expected["block_js"])
 
     @patch(PATH + ".rjsmin.jsmin", autospec=True)
     @patch(PATH + ".rcssmin.cssmin",  autospec=True)
     @patch(PATH + ".Collector._get_asset_content", autospec=True)
     def test_without_minify(self, mock_gac, mock_css, mock_js):
         mock_gac.side_effect = get_asset_content
-        blocks = [Mock(block_name="b1"), Mock(block_name="b2")]
-        expected = {"block_css": "t_dir/b2.css\nt_dir/b1.css", "block_js": "t_dir/b2.js\nt_dir/b1.js"}
 
-        result = Collector.collect_assets(blocks, "t_dir", minify=False)
+        result = Collector.collect_assets(self.blocks, "t_dir", minify=False)
 
-        self.assertEqual(expected, result)
-        self.assertEqual("b1", blocks[0].block_name)
-        self.assertEqual("b2", blocks[1].block_name)
+        self.assertEqual(self.expected, result)
+        self.assertEqual("b1", self.blocks[0].block_name)
+        self.assertEqual("b2", self.blocks[1].block_name)
+        mock_css.assert_not_called()
+        mock_js.assert_not_called()
+
+    @patch(PATH + ".rjsmin.jsmin", autospec=True)
+    @patch(PATH + ".rcssmin.cssmin",  autospec=True)
+    @patch(PATH + ".Collector._get_asset_content", autospec=True)
+    def test_with_comments(self, mock_gac, mock_css, mock_js):
+        mock_gac.side_effect = get_asset_content
+
+        result = Collector.collect_assets(self.blocks, "t_dir", minify=False, add_comment=True)
+
+        self.assertEqual(self.expected_with_comments, result)
+        self.assertEqual("b1", self.blocks[0].block_name)
+        self.assertEqual("b2", self.blocks[1].block_name)
         mock_css.assert_not_called()
         mock_js.assert_not_called()
 

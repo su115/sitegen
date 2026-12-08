@@ -6,6 +6,7 @@ css_asset_path: "/assets/css/"
 stun_version: True
 keys_schema_disable: True
 minify: False
+auto_comments: True
 
 templates:
     - template_name: example
