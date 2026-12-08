@@ -24,7 +24,7 @@ class BlockHandlerTest(TestCase):
             Block("t", "ee", []),
             Block("t", "main", ["aa", "bb", "cc"]),
         ]
-        expected_order = ["ee", "aa", "bb", "dd", "bb", "cc", "main"]
+        expected_order = ["ee", "aa", "bb", "dd", "cc", "main"]
 
         r_blocks = BlockHandler.setup_blocks(blocks)
 
