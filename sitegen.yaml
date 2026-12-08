@@ -7,7 +7,6 @@ stun_version: True
 keys_schema_disable: True
 minify: True
 
-
 templates:
     - template_name: example
       lang: en
