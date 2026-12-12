@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Annotated
 
 import typer
 
 from sitegen.core.controller import Controller
+from sitegen.helpers.converter_webp import convert_directory
 from sitegen.helpers.helper import filesize
 
 app = typer.Typer(
@@ -76,6 +78,30 @@ def regenerate() -> None:
 def size() -> None:
     sites_dir = Controller().load_config().sites_directory
     filesize(sites_dir)
+
+
+@app.command(help="Convert images to WebP format")
+def convert(
+    directory: Annotated[
+        Path,
+        typer.Argument(
+            help="Directory containing images",
+            exists=True,
+            file_okay=False,
+            dir_okay=True,
+            readable=True,
+        ),
+    ],
+    quality: Annotated[
+        int,
+        typer.Option(
+            min=0,
+            max=100,
+            help="WebP quality (0-100, default: 85)",
+        ),
+    ] = 85,
+) -> None:
+    convert_directory(directory, quality)
 
 
 if __name__ == "__main__":  # pragma: no cover

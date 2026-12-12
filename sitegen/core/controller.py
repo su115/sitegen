@@ -3,7 +3,6 @@ from __future__ import annotations
 import copy
 import json
 import shutil
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -24,11 +23,9 @@ class Controller:
         self.config_file = config_file
         self._templates: list[dict[str, str]] = []
 
-        self.json_directory: Path
         self.template_directory: Path
         self.sites_directory: Path
-        self.keys_schema_disable: bool = False
-        self.stun_version: bool = False
+        self.json_schema_disable: bool = False
         self.minify: bool = False
         self.auto_comments: bool = False
         self.js_asset_path: Path
@@ -57,11 +54,9 @@ class Controller:
 
         self.js_asset_path = Path(config_yaml["js_asset_path"])
         self.css_asset_path = Path(config_yaml["css_asset_path"])
-        self.json_directory = Path(config_yaml["json_directory"])
         self.template_directory = Path(config_yaml["template_directory"])
         self.sites_directory = Path(config_yaml["sites_directory"])
-        self.keys_schema_disable = config_yaml["keys_schema_disable"]
-        self.stun_version = config_yaml["stun_version"]
+        self.json_schema_disable = config_yaml["json_schema_disable"]
         self.minify = config_yaml["minify"]
         self.auto_comments = config_yaml["auto_comments"]
 
@@ -78,18 +73,17 @@ class Controller:
             print("Config file was generated!")
 
         self.load_config()
-        if self.json_directory.exists() or self.template_directory.exists() or self.sites_directory.exists():
+        if  self.template_directory.exists() or self.sites_directory.exists():
             msg = f"""Please cleanup environment!
-{str(self.json_directory)!r} or {str(self.template_directory)!r} or {str(self.sites_directory)!r} exists!
+{str(self.template_directory)!r} or {str(self.sites_directory)!r} exists!
 """
             raise ValueError(msg)
 
-        self.json_directory.mkdir(exist_ok=True, parents=True)
         self.template_directory.mkdir(exist_ok=True, parents=True)
         self.sites_directory.mkdir(exist_ok=True, parents=True)
 
         shutil.copytree(BASE_PATH / "skel/block", self.template_directory, dirs_exist_ok=True)
-        shutil.copytree(BASE_PATH / "skel/json_backbone", self.json_directory, dirs_exist_ok=True)
+        shutil.copytree(BASE_PATH / "skel/json_backbone", './data', dirs_exist_ok=True)
 
     def _validate_content(self, content: Content, schema_path: Path) -> None:
         sc = SchemaValidator(5)
@@ -110,9 +104,6 @@ class Controller:
 
     def _create_asset_links(self, assets_dict: dict[str, str], template_name: str, version: str) -> dict[str, str]:
         if not version:
-            if not self.stun_version:
-                version = datetime.now().strftime("%Y_%m_%d-%H_%M_%S")
-            else:
                 version = "xxxx"
 
         css_rel_path = self.css_asset_path / f"{template_name}_{version}.css"
@@ -130,33 +121,27 @@ class Controller:
     def _get_blocks(self, template_name: str) -> list[Block]:
         return Collector.collect_blocks(self._get_template_dir(template_name), template_name)
 
-    def _get_contents(self, template_name: str, lang: str, content_data_path: Path) -> tuple[Content, Content]:
+    def _get_contents(self, template_name: str, lang: str, content_data_path: Path) -> Content:
         template_dir = self._get_template_dir(template_name)
-
-        content_keys_path = template_dir / f"content_keys_{lang}.json"
-        content_keys_schema_path = template_dir / "content_keys.schema"
-        content_data_schema_path = template_dir / "content_data.schema"
-
-        content_keys = self._load_content(content_path=content_keys_path)
         content_data = self._load_content(content_path=content_data_path)
+        if not self.json_schema_disable:
+            content_data_schema_path = template_dir / "content_data.schema"
+            self._validate_content(content=content_data, schema_path=content_data_schema_path)
+        return content_data
 
-        self._validate_content(content=content_data, schema_path=content_data_schema_path)
-        if not self.keys_schema_disable:
-            self._validate_content(content=content_keys, schema_path=content_keys_schema_path)
-        return content_keys, content_data
-
-    def _parse_template(self, blocks: list[Block], template_name: str, content_data: Content, content_keys: Content, version: str) -> str:
+    def _parse_template(self, blocks: list[Block], template_name: str, content_data: Content,version: str) -> str:
         template_dir = self._get_template_dir(template_name)
 
         assets = Collector.collect_assets(template_dir=template_dir, blocks=blocks, minify=self.minify, add_comment=self.auto_comments)
         block_dict = self._create_asset_links(assets_dict=assets, template_name=template_name, version=version)
-        parser = Jinja2Parser(template_dir=template_dir, content_data=content_data, content_keys=content_keys, add_html_comment=self.auto_comments)
+        parser = Jinja2Parser(template_dir=template_dir, content_data=content_data, content_keys={}, add_html_comment=self.auto_comments)
         for block in blocks:
             block_dict.update(parser.parse_block(block=block, inline_blocks=block_dict))
         return block_dict[ENTRY_POINT]
 
-    def _write_template_content(self, template_name: str, lang: str, file_content: str, minify: bool = False) -> None:
-        site_file = self.sites_directory / f"{template_name}_{lang}.html"
+    def _write_template_content(self, template_name: str, lang: str, file_content: str, minify: bool = False,prefix:str='') -> None:
+        site_file = self.sites_directory / prefix.lstrip('/') /f"{template_name}_{lang}.html"
+        site_file.parent.mkdir(parents=True, exist_ok=True)
         if self.minify:
             file_content = minify_html.minify(
                 file_content,
@@ -171,23 +156,23 @@ class Controller:
     def _get_template_dir(self, template_name: str) -> Path:
         return self.template_directory / template_name
 
-    def build(self, template_name: str, lang: str, content_data_path: Path, version: str = "") -> None:
+    def build(self, template_name: str, lang: str, content_data_path: Path, version: str = "", prefix:str='') -> None:
         if {"template_name": template_name, "lang": lang} not in self.templates:
             msg = f"Template {template_name!r} with lang {lang!r} is not supported!"
             raise ValueError(msg)
         blocks = self._get_blocks(template_name=template_name)
 
-        content_keys, content_data = self._get_contents(template_name=template_name, lang=lang, content_data_path=content_data_path)
+        content_data = self._get_contents(template_name=template_name, lang=lang, content_data_path=content_data_path)
 
         file_content = self._parse_template(
-            blocks=blocks, template_name=template_name, content_data=content_data, content_keys=content_keys, version=version
+            blocks=blocks, template_name=template_name, content_data=content_data, version=version
         )
-        self._write_template_content(template_name=template_name, lang=lang, file_content=file_content)
+        self._write_template_content(template_name=template_name, lang=lang, file_content=file_content, prefix=prefix)
 
     def regenerate(self) -> None:
         for t_dict in self.data_config:
             self.build(
-                template_name=t_dict["template_name"], lang=t_dict["lang"], content_data_path=Path(t_dict["data_path"]), version=t_dict["version"]
+                template_name=t_dict["template_name"], lang=t_dict["lang"], content_data_path=Path(t_dict["data_path"]), version=t_dict["version"], prefix=t_dict['prefix']
             )
 
     @property

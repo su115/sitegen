@@ -13,4 +13,6 @@ dist/
 sites/
 
 
+sources
+**/*.old
 sitegen.yaml
