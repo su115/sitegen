@@ -7,15 +7,15 @@ PATH = 'sitegen.seo.seo_scanner'
 class MakeScanTest(TestCase):
     @patch(PATH+'.PageScanner',autospec=True)
     @patch(PATH+'.load_rules',autospec=True)
-    @patch(PATH+'.SiteConfig',autospec=True)
+    @patch(PATH+'.Config',autospec=True)
     def test_make_scan(self, mock_sc,mock_load,mock_ps):
         
         make_scan('verbose')
 
         mock_sc.assert_called_once()
-        mock_sc.return_value.setup_config.assert_called_once()
+        mock_sc.return_value.load_config.assert_called_once()
         mock_load.assert_called_once()
-        mock_ps.assert_called_once_with(sconfig=mock_sc.return_value,rules=mock_load.return_value)
+        mock_ps.assert_called_once_with(sconfig=mock_sc.return_value.load_config.return_value,rules=mock_load.return_value)
 
         mock_ps.return_value.verify.assert_called_once()
         mock_ps.return_value.show.assert_called_once_with(verbose='verbose')
@@ -34,7 +34,7 @@ class PageScannerTest(TestCase):
         f2.is_file.return_value = True
         root_dir = Mock()
         root_dir.rglob.return_value = [f1,f2]
-        sconfig = Mock(root_dir=root_dir)
+        sconfig = Mock(sites_directory=root_dir)
         page_scanner =  PageScanner(sconfig=sconfig,rules=[rule])
 
         page_scanner.verify()

@@ -3,39 +3,9 @@ from unittest.mock import Mock, patch, MagicMock
 from parameterized import parameterized
 from pathlib import Path
 from bs4 import BeautifulSoup
-from sitegen.seo.seo_core import SiteConfig, SimpleResult, RichResult, PageContext
+from sitegen.seo.seo_core import SimpleResult, RichResult, PageContext
 
 PATH = 'sitegen.seo.seo_core'
-
-class SiteConfigTest(TestCase):
-    def setUp(self):
-        self.config_file = Mock()
-        self.sc = SiteConfig('config_file')
-        self.sc.config_file = self.config_file
-        self.config_file.exists.return_value = True
-
-    def test_setup_config_file_not_found(self):
-        self.config_file.exists.return_value = False
-        with self.assertRaises(ValueError):
-            self.sc.setup_config()
-
-    @patch(PATH+'.yaml.safe_load',autospec=True)
-    def test_setup_config(self, mock_yaml):
-        mock_yaml.return_value = m = {
-            'site_url': 'https://test.me/',
-            'sites_directory': './sites_directory',
-            'source_dir': './source_dir',
-        }
-
-        r = self.sc.setup_config()
-
-        self.assertIs(self.sc,r)
-        mock_yaml.assert_called_once_with(self.config_file.read_text.return_value)
-        
-        self.assertEqual(m['site_url'],   self.sc.site_url)
-        self.assertEqual(Path(m['sites_directory']),self.sc.root_dir)
-        self.assertEqual(Path(m['source_dir']),self.sc.source_dir)
-
 
 
 TAG = MagicMock(sourceline=400,sourcepos=100)
@@ -122,7 +92,7 @@ class ResultTest(TestCase):
 
 class PageContextTest(TestCase):
     def test_setup(self):
-        site_config = Mock(site_url='site_url',root_dir='root_dir',source_dir='source_dir')
+        site_config = Mock(site_url='site_url',sites_directory='root_dir',source_dir='source_dir')
         file_path = Mock()
         file_path.read_text.return_value = 'HTML code.'
         p = PageContext()

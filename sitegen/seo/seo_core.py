@@ -4,9 +4,10 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Literal
 
-import yaml
 from bs4 import BeautifulSoup
 from bs4.element import Tag
+
+from sitegen.core.config import Config
 
 
 class Result(ABC):
@@ -18,24 +19,6 @@ class Result(ABC):
 
     @abstractmethod
     def show_verbose(self) -> str: ...
-
-
-class SiteConfig:
-    def __init__(self, config_file: str = "sitegen.yaml") -> None:
-        self.config_file = Path(config_file)
-        self.site_url = ""
-
-    def setup_config(self) -> SiteConfig:
-        config_path = self.config_file
-        if not config_path.exists():
-            raise ValueError(f"Config {self.config_file!s} not found!")
-
-        raw_config_yaml = config_path.read_text(encoding="utf-8")
-        config_yaml = yaml.safe_load(raw_config_yaml)
-        self.site_url = str(config_yaml["site_url"])
-        self.root_dir = Path(config_yaml["sites_directory"])
-        self.source_dir = Path(config_yaml["source_dir"])
-        return self
 
 
 SEVERITY = Literal["OK", "WARNING", "ERROR", "CRITICAL"]
@@ -101,9 +84,9 @@ class RichResult(SimpleResult):
 
 
 class PageContext:
-    def setup(self, site_config: SiteConfig, file_path: Path) -> PageContext:
+    def setup(self, site_config: Config, file_path: Path) -> PageContext:
         self.site_url = site_config.site_url
-        self.root_dir = site_config.root_dir
+        self.root_dir = site_config.sites_directory
         self.source_dir = site_config.source_dir
 
         html = file_path.read_text(encoding="utf-8")

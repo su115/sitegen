@@ -1,17 +1,18 @@
 from __future__ import annotations
 
+from sitegen.core.config import Config
 from sitegen.seo.rules import load_rules
-from sitegen.seo.seo_core import BaseRule, PageContext, Result, SiteConfig
+from sitegen.seo.seo_core import BaseRule, PageContext, Result
 
 
 class PageScanner:
-    def __init__(self, sconfig: SiteConfig, rules: list[BaseRule]) -> None:
+    def __init__(self, sconfig: Config, rules: list[BaseRule]) -> None:
         self.sconfig = sconfig
         self.rules: list[BaseRule] = rules
         self.results: list[Result] = []
 
     def verify(self) -> None:
-        root_dir = self.sconfig.root_dir
+        root_dir = self.sconfig.sites_directory
         for file_path in root_dir.rglob("*.html"):
             if not file_path.is_file():
                 continue
@@ -29,8 +30,7 @@ class PageScanner:
 
 
 def make_scan(verbose: bool = False) -> None:
-    sconfig = SiteConfig()
-    sconfig.setup_config()
+    sconfig = Config().load_config()
 
     rules: list[BaseRule] = load_rules()
     pscann = PageScanner(sconfig=sconfig, rules=rules)
