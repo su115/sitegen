@@ -40,6 +40,7 @@ class ControllerLoadConfigTest(TestCase):
             "sites_directory": "./generation_artifacts",
             "js_asset_path": "/assets/js/",
             "css_asset_path": "/assets/css/",
+            "source_dir": './source_dir',
             "json_schema_disable": True,
             "minify": True,
             "auto_comments": True,
@@ -59,6 +60,7 @@ class ControllerLoadConfigTest(TestCase):
         self.assertEqual("generation_artifacts", str(c.sites_directory))
         self.assertEqual("/assets/js", str(c.js_asset_path))
         self.assertEqual("/assets/css", str(c.css_asset_path))
+        self.assertEqual("source_dir", str(c.source_dir))
         self.assertEqual(True, c.json_schema_disable)
         self.assertEqual(True, c.minify)
         self.assertEqual(True, c.auto_comments)
@@ -81,16 +83,19 @@ class ControllerInitializeSkelTest(TestCase):
         mock_path.side_effect = side_effect
         c = Controller()
         c.template_directory = Mock()
-        c.sites_directory = Mock()
+        c.sites_directory = MagicMock()
+        c.source_dir = Mock()
         c.template_directory.exists.return_value = False
         c.sites_directory.exists.return_value = False
+        new_path = c.sites_directory.__truediv__.return_value
 
         c.initialize_skeleton()
 
         mock_load.assert_called_once()
         c.template_directory.mkdir.assert_called_once_with(exist_ok=True, parents=True)
         c.sites_directory.mkdir.assert_called_once_with(exist_ok=True, parents=True)
-
+        c.source_dir.mkdir.assert_called_once_with(exist_ok=True, parents=True)
+        new_path.symlink_to.assert_called_once_with(c.source_dir.resolve.return_value, target_is_directory=True)
         mock_sh.copytree.assert_called()
 
     @patch(PATH + ".Path")
@@ -107,15 +112,19 @@ class ControllerInitializeSkelTest(TestCase):
         mock_path.side_effect = side_effect
         c = Controller()
         c.template_directory = Mock()
-        c.sites_directory = Mock()
+        c.sites_directory = MagicMock()
+        c.source_dir = Mock()
         c.template_directory.exists.return_value = False
         c.sites_directory.exists.return_value = False
+        new_path = c.sites_directory.__truediv__.return_value
 
         c.initialize_skeleton()
 
         mock_load.assert_called_once()
         c.template_directory.mkdir.assert_called_once_with(exist_ok=True, parents=True)
         c.sites_directory.mkdir.assert_called_once_with(exist_ok=True, parents=True)
+        c.source_dir.mkdir.assert_called_once_with(exist_ok=True, parents=True)
+        new_path.symlink_to.assert_called_once_with(c.source_dir.resolve.return_value, target_is_directory=True)
 
         mock_sh.copytree.assert_called()
         mock_sh.copy.assert_called()
