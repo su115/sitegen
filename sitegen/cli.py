@@ -8,6 +8,7 @@ import typer
 from sitegen.core.controller import Controller
 from sitegen.helpers.converter_webp import convert_directory
 from sitegen.helpers.helper import filesize
+from sitegen.seo.seo_scanner import make_scan
 
 app = typer.Typer(
     name="sitegen",
@@ -102,6 +103,11 @@ def convert(
     ] = 85,
 ) -> None:
     convert_directory(directory, quality)
+
+
+@app.command(help="Scan artifacts with SEO rules.")
+def seo_scan(verbose: Annotated[bool, typer.Option("--verbose", help="Verbose output.")] = False) -> None:
+    make_scan(verbose)
 
 
 if __name__ == "__main__":  # pragma: no cover
