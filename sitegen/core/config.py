@@ -84,3 +84,25 @@ class Config:
             print("Config file was generated!")
 
         self.load_config()
+        self._create_directories()
+
+    def _create_directories(self) -> None:
+        if self.template_directory.exists() or self.sites_directory.exists():
+            msg = f"""Please cleanup environment!
+{str(self.template_directory)!r} or {str(self.sites_directory)!r} exists!
+"""
+            raise ValueError(msg)
+
+        self.template_directory.mkdir(exist_ok=True, parents=True)
+        self.sites_directory.mkdir(exist_ok=True, parents=True)
+
+        self._create_sym_link()
+
+        shutil.copytree(BASE_PATH / "skel/block", self.template_directory, dirs_exist_ok=True)
+        shutil.copytree(BASE_PATH / "skel/json_backbone", "./data", dirs_exist_ok=True)
+
+    def _create_sym_link(self) -> None:
+        self.source_dir.mkdir(exist_ok=True, parents=True)
+        new_path = self.sites_directory / self.source_dir
+
+        new_path.symlink_to(self.source_dir.resolve(), target_is_directory=True)

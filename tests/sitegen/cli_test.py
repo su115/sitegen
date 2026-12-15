@@ -34,11 +34,11 @@ class CliTest(TestCase):
         mock_init.return_value.initialize_skeleton.assert_called_once()
 
     @patch(PATH + '.filesize',autospec=True)
-    @patch(PATH + ".Controller", autospec=True)
-    def test_size(self, mock_cont, mock_fsize):
+    @patch(PATH + ".config", autospec=True)
+    def test_size(self, mock_conf, mock_fsize):
         size()
 
-        mock_fsize.assert_called_once_with(mock_cont.return_value.load_config.return_value.sites_directory)
+        mock_fsize.assert_called_once_with(mock_conf.load_config.return_value.sites_directory)
 
     @patch(PATH+'.convert_directory',autospec=True)
     def test_convert(self, mock_cd):
@@ -62,34 +62,34 @@ TEMPLATES = [
 
 
 class ComplectionTest(TestCase):
-    @patch(PATH + ".Controller")
+    @patch(PATH + ".config.load_config",autospec=True)
     def test_get_templates(self, mock_cnt):
         result = get_templates()
 
         mock_cnt.assert_called_once()
-        mock_cnt.return_value.load_config.assert_called_once()
-        self.assertEqual(mock_cnt.return_value.load_config.return_value.templates, result)
+        mock_cnt.assert_called_once()
+        self.assertEqual(mock_cnt.return_value.templates, result)
 
-    @patch(PATH + ".get_templates", return_value=TEMPLATES)
+    @patch(PATH + ".get_templates", return_value=TEMPLATES, autospec=True)
     def test_complete_template_found(self, mock_gs):
         result = complete_template("s")
 
         self.assertEqual(["site_1", "site_2"], result)
 
-    @patch(PATH + ".get_templates", return_value=TEMPLATES)
+    @patch(PATH + ".get_templates", return_value=TEMPLATES, autospec=True)
     def test_complete_template_not_found(self, mock_gs):
         result = complete_template("z")
 
         self.assertEqual([], result)
 
-    @patch(PATH + ".get_templates", return_value=TEMPLATES)
+    @patch(PATH + ".get_templates", return_value=TEMPLATES, autospec=True)
     def test_complete_lang_found(self, mock_gs):
         ctx = Mock(params={"template": "site_2"})
         result = complete_lang(ctx, "p")
 
         self.assertEqual(["pl"], result)
 
-    @patch(PATH + ".get_templates", return_value=TEMPLATES)
+    @patch(PATH + ".get_templates", return_value=TEMPLATES, autospec=True)
     def test_complete_lang_not_found(self, mock_gs):
         ctx = Mock(params={"site": "site_3"})
         result = complete_lang(ctx, "ua")

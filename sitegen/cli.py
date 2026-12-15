@@ -5,6 +5,7 @@ from typing import Annotated
 
 import typer
 
+from sitegen.core.config import Config
 from sitegen.core.controller import Controller
 from sitegen.helpers.converter_webp import convert_directory
 from sitegen.helpers.helper import filesize
@@ -21,10 +22,11 @@ app = typer.Typer(
     rich_markup_mode="rich",
     pretty_exceptions_enable=False,
 )
+config = Config()
 
 
 def get_templates() -> list[dict[str, str]]:
-    cont = Controller().load_config()
+    cont = config.load_config()
     return cont.templates
 
 
@@ -60,24 +62,24 @@ def build(
     version: str = typer.Option("", "--version", help="Assets version"),
 ) -> None:
     print("Building ...")
-    Controller().load_config().build(template_name=template, lang=lang, content_data_path=Path(data), version=version)
+    Controller(config).load_config().build(template_name=template, lang=lang, content_data_path=Path(data), version=version)
 
 
 @app.command(help=("Initialize basic framework files."))
 def init() -> None:
     print("Initializing...")
-    Controller().initialize_skeleton()
+    Controller(config).initialize_skeleton()
 
 
 @app.command(help=("Initialize basic framewaork files."))
 def regenerate() -> None:
     print("Initializing...")
-    Controller().load_config().regenerate()
+    Controller(config).load_config().regenerate()
 
 
 @app.command(help=("Get all filles size."))
 def size() -> None:
-    sites_dir = Controller().load_config().sites_directory
+    sites_dir = config.load_config().sites_directory
     filesize(sites_dir)
 
 

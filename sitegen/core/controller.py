@@ -1,98 +1,29 @@
 from __future__ import annotations
 
-import copy
 import json
-import shutil
 from pathlib import Path
 from typing import Any
 
 import minify_html
-import yaml
 
 from sitegen.core.collector import Collector
+from sitegen.core.config import Config
 from sitegen.core.jinja2_parser import Jinja2Parser
 from sitegen.core.site import ENTRY_POINT, Block, Content
 from sitegen.core.validate_json import SchemaValidator
 
-BASE_PATH = Path(__file__).resolve().parent.parent
-CONFIG_SCHEMA_PATH = BASE_PATH / "config_schema.json"
-
 
 class Controller:
-    def __init__(self, config_file: str = "sitegen.yaml") -> None:
-        self.config_file = config_file
-        self._templates: list[dict[str, str]] = []
-
-        self.template_directory: Path
-        self.sites_directory: Path
-        self.json_schema_disable: bool = False
-        self.minify: bool = False
-        self.auto_comments: bool = False
-        self.js_asset_path: Path
-        self.css_asset_path: Path
-
+    def __init__(self, config: Config) -> None:
+        self.c = config
         self.build_artifacts: list[Path] = []
 
-    @property
-    def templates(self) -> list[dict[str, str]]:
-        return copy.deepcopy(self._templates)
-
-    @property
-    def data_config(self) -> list[dict[str, str]]:
-        return copy.deepcopy(self._data_config)
-
     def load_config(self) -> Controller:
-        config_path = Path(self.config_file)
-        if not config_path.exists():
-            raise ValueError(f"Config {self.config_file} not found!")
-
-        raw_config_yaml = config_path.read_text(encoding="utf-8")
-        config_yaml = yaml.safe_load(raw_config_yaml)
-
-        sc = SchemaValidator(5)
-        sc.verify_json_by_path(CONFIG_SCHEMA_PATH, config_yaml)
-
-        self.js_asset_path = Path(config_yaml["js_asset_path"])
-        self.css_asset_path = Path(config_yaml["css_asset_path"])
-        self.template_directory = Path(config_yaml["template_directory"])
-        self.sites_directory = Path(config_yaml["sites_directory"])
-        self.source_dir = Path(config_yaml["source_dir"])
-        self.json_schema_disable = config_yaml["json_schema_disable"]
-        self.minify = config_yaml["minify"]
-        self.auto_comments = config_yaml["auto_comments"]
-
-        self._templates = config_yaml["templates"]
-        # [{"template_name": s["template_name"], "lang": s["lang"]} for s in config_yaml["templates"]]
-        self._data_config = config_yaml["data_config"]
+        self.c.load_config()
         return self
 
     def initialize_skeleton(self) -> None:
-        config_file = Path(self.config_file)
-        if not config_file.is_file():
-            print(f"Config file not found {str(config_file)!r}!")
-            shutil.copy(BASE_PATH / "skel/sitegen.yaml", config_file)
-            print("Config file was generated!")
-
-        self.load_config()
-        if self.template_directory.exists() or self.sites_directory.exists():
-            msg = f"""Please cleanup environment!
-{str(self.template_directory)!r} or {str(self.sites_directory)!r} exists!
-"""
-            raise ValueError(msg)
-
-        self.template_directory.mkdir(exist_ok=True, parents=True)
-        self.sites_directory.mkdir(exist_ok=True, parents=True)
-
-        self._create_sym_link()
-
-        shutil.copytree(BASE_PATH / "skel/block", self.template_directory, dirs_exist_ok=True)
-        shutil.copytree(BASE_PATH / "skel/json_backbone", "./data", dirs_exist_ok=True)
-
-    def _create_sym_link(self) -> None:
-        self.source_dir.mkdir(exist_ok=True, parents=True)
-        new_path = self.sites_directory / self.source_dir
-
-        new_path.symlink_to(self.source_dir.resolve(), target_is_directory=True)
+        self.c.init()
 
     def _validate_content(self, content: Content, schema_path: Path) -> None:
         sc = SchemaValidator(5)
@@ -105,7 +36,7 @@ class Controller:
         return Content().setup_fields(**content_dict)
 
     def _create_asset_file(self, rel_path: Path, content: str) -> str:
-        asset_file = self.sites_directory / str(rel_path).lstrip("/")
+        asset_file = self.c.sites_directory / str(rel_path).lstrip("/")
         asset_file.parent.mkdir(parents=True, exist_ok=True)
         asset_file.write_text(content, encoding="utf-8")
         self.build_artifacts.append(asset_file)
@@ -115,10 +46,10 @@ class Controller:
         if not version:
             version = "xxxx"
 
-        css_rel_path = self.css_asset_path / f"{template_name}_{version}.css"
+        css_rel_path = self.c.css_asset_path / f"{template_name}_{version}.css"
         css_rel = self._create_asset_file(css_rel_path, assets_dict["block_css"])
 
-        js_rel_path = self.js_asset_path / f"{template_name}_{version}.js"
+        js_rel_path = self.c.js_asset_path / f"{template_name}_{version}.js"
         js_rel = self._create_asset_file(js_rel_path, assets_dict["block_js"])
         #    <link rel="stylesheet" href="/assets/css/example_2026_12_05-13_09_40.css" />
         #    <script src="/assets/js/example_2026_12_05-13_09_40.js" defer></script>
@@ -133,7 +64,7 @@ class Controller:
     def _get_contents(self, template_name: str, lang: str, content_data_path: Path) -> Content:
         template_dir = self._get_template_dir(template_name)
         content_data = self._load_content(content_path=content_data_path)
-        if not self.json_schema_disable:
+        if not self.c.json_schema_disable:
             content_data_schema_path = template_dir / "content_data.schema"
             self._validate_content(content=content_data, schema_path=content_data_schema_path)
         return content_data
@@ -141,21 +72,21 @@ class Controller:
     def _parse_template(self, blocks: list[Block], template_name: str, content_data: Content, version: str) -> str:
         template_dir = self._get_template_dir(template_name)
 
-        assets = Collector.collect_assets(template_dir=template_dir, blocks=blocks, minify=self.minify, add_comment=self.auto_comments)
+        assets = Collector.collect_assets(template_dir=template_dir, blocks=blocks, minify=self.c.minify, add_comment=self.c.auto_comments)
         block_dict = self._create_asset_links(assets_dict=assets, template_name=template_name, version=version)
-        parser = Jinja2Parser(template_dir=template_dir, content_data=content_data, add_html_comment=self.auto_comments)
+        parser = Jinja2Parser(template_dir=template_dir, content_data=content_data, add_html_comment=self.c.auto_comments)
         for block in blocks:
             block_dict.update(parser.parse_block(block=block, inline_blocks=block_dict))
         return block_dict[ENTRY_POINT]
 
-    def _write_template_content(self, template_name: str, lang: str, file_content: str, minify: bool = False, prefix: str = "") -> None:
-        site_file = self.sites_directory / prefix.lstrip("/") / f"{template_name}_{lang}.html"
+    def _write_template_content(self, template_name: str, lang: str, file_content: str, prefix: str = "") -> None:
+        site_file = self.c.sites_directory / prefix.lstrip("/") / f"{template_name}_{lang}.html"
         site_file.parent.mkdir(parents=True, exist_ok=True)
-        if self.minify:
+        if self.c.minify:
             file_content = minify_html.minify(
                 file_content,
-                minify_css=self.minify,
-                minify_js=self.minify,
+                minify_css=self.c.minify,
+                minify_js=self.c.minify,
                 remove_processing_instructions=True,
             )
         site_file.write_text(file_content)
@@ -163,10 +94,10 @@ class Controller:
         print(f"Generated {site_file!s} [OK]")
 
     def _get_template_dir(self, template_name: str) -> Path:
-        return self.template_directory / template_name
+        return self.c.template_directory / template_name
 
     def build(self, template_name: str, lang: str, content_data_path: Path, version: str = "", prefix: str = "") -> None:
-        if {"template_name": template_name, "lang": lang} not in self.templates:
+        if {"template_name": template_name, "lang": lang} not in self.c.templates:
             msg = f"Template {template_name!r} with lang {lang!r} is not supported!"
             raise ValueError(msg)
         blocks = self._get_blocks(template_name=template_name)
@@ -177,7 +108,7 @@ class Controller:
         self._write_template_content(template_name=template_name, lang=lang, file_content=file_content, prefix=prefix)
 
     def regenerate(self) -> None:
-        for t_dict in self.data_config:
+        for t_dict in self.c.data_config:
             self.build(
                 template_name=t_dict["template_name"],
                 lang=t_dict["lang"],
@@ -204,8 +135,8 @@ if __name__ == "__main__":  # pragma: no cover
         data_path = sys.argv[3]
         sname = sys.argv[1]
         lang = sys.argv[2]
-
-        c = Controller()
+        config = Config()
+        c = Controller(config)
         c.load_config()
         c.build(sname, lang, Path(data_path))
     else:

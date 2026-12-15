@@ -1,5 +1,5 @@
 from unittest import TestCase
-from unittest.mock import patch, Mock
+from unittest.mock import patch, Mock, call, MagicMock
 from pathlib import Path
 from sitegen.core.config import Config, CONFIG_SCHEMA_PATH, BASE_PATH
 
@@ -72,10 +72,10 @@ class ConfigTest(TestCase):
         for k,v in expected.items():
             self.assertEqual(v, getattr(c,k))
 
-
+    @patch(PATH+'.Config._create_directories',autospec=True)
     @patch(PATH+'.Config.load_config',autospec=True)
     @patch(PATH+'.shutil.copy',autospec=True)
-    def test_init_not_found(self, mock_c, mock_l):
+    def test_init_not_found(self, mock_c, mock_l, mock_d):
         c = Config()
         c.config_path = Mock()
         c.config_path.is_file.return_value = False
@@ -85,12 +85,13 @@ class ConfigTest(TestCase):
         mock_c.assert_called_once_with(BASE_PATH / "skel/sitegen.yaml",c.config_file)
 
         mock_l.assert_called_once()
+        mock_d.assert_called_once()
     
 
-
+    @patch(PATH+'.Config._create_directories',autospec=True)
     @patch(PATH+'.Config.load_config',autospec=True)
     @patch(PATH+'.shutil.copy',autospec=True)
-    def test_init_found(self, mock_c, mock_l):
+    def test_init_found(self, mock_c, mock_l, mock_d):
         c = Config()
         c.config_path = Mock()
         c.config_path.is_file.return_value = True
@@ -99,9 +100,46 @@ class ConfigTest(TestCase):
 
         mock_c.assert_not_called()
         mock_l.assert_called_once()
+        mock_d.assert_called_once()
     
 
+    def test__create_directories_not_clean(self):
+        c = Config()
+        c.template_directory = Mock()
+        c.template_directory.exists.return_value = True
+        c.sites_directory = Mock()
+        c.sites_directory.exists.return_value = True
+
+        with self.assertRaises(ValueError):
+            c._create_directories()
 
 
+    @patch(PATH+'.shutil.copytree',autospec=True)
+    @patch(PATH+'.Config._create_sym_link',autospec=True)
+    def test__create_directories(self, mock_c, mock_s):
+        c = Config()
+        c.template_directory = Mock()
+        c.template_directory.exists.return_value = False
+        c.sites_directory = Mock()
+        c.sites_directory.exists.return_value = False
+        calls = [
+    call(BASE_PATH / "skel/block",c.template_directory,dirs_exist_ok=True),
+    call(BASE_PATH / "skel/json_backbone", "./data",dirs_exist_ok=True)
+]
+        
+        c._create_directories()
+
+        mock_c.assert_called_once()
+        mock_s.assert_has_calls(calls)
 
 
+    def test__create_sym_link(self):
+        c = Config()
+        c.source_dir = Mock()
+        c.sites_directory = MagicMock()
+
+        c._create_sym_link()
+
+        c.source_dir.mkdir.assert_called_once_with(exist_ok=True, parents=True)
+        new_path = c.sites_directory.__truediv__.return_value
+        new_path.symlink_to.assert_called_once_with(c.source_dir.resolve.return_value, target_is_directory=True)
