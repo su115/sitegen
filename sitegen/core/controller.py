@@ -56,7 +56,7 @@ class Controller:
         self.css_asset_path = Path(config_yaml["css_asset_path"])
         self.template_directory = Path(config_yaml["template_directory"])
         self.sites_directory = Path(config_yaml["sites_directory"])
-        self.source_dir = Path(config_yaml['source_dir'])
+        self.source_dir = Path(config_yaml["source_dir"])
         self.json_schema_disable = config_yaml["json_schema_disable"]
         self.minify = config_yaml["minify"]
         self.auto_comments = config_yaml["auto_comments"]
@@ -84,16 +84,15 @@ class Controller:
         self.sites_directory.mkdir(exist_ok=True, parents=True)
 
         self._create_sym_link()
-        
+
         shutil.copytree(BASE_PATH / "skel/block", self.template_directory, dirs_exist_ok=True)
         shutil.copytree(BASE_PATH / "skel/json_backbone", "./data", dirs_exist_ok=True)
 
-    def _create_sym_link(self)->None:
-        self.source_dir.mkdir(exist_ok=True, parents=True)    
+    def _create_sym_link(self) -> None:
+        self.source_dir.mkdir(exist_ok=True, parents=True)
         new_path = self.sites_directory / self.source_dir
 
         new_path.symlink_to(self.source_dir.resolve(), target_is_directory=True)
-
 
     def _validate_content(self, content: Content, schema_path: Path) -> None:
         sc = SchemaValidator(5)

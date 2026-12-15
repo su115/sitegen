@@ -2,7 +2,7 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from sitegen.cli import build, complete_lang, complete_template, get_templates, init, regenerate, size
+from sitegen.cli import build, complete_lang, complete_template, get_templates, init, regenerate, size, seo_scan, convert
 
 PATH = "sitegen.cli"
 
@@ -40,6 +40,18 @@ class CliTest(TestCase):
 
         mock_fsize.assert_called_once_with(mock_cont.return_value.load_config.return_value.sites_directory)
 
+    @patch(PATH+'.convert_directory',autospec=True)
+    def test_convert(self, mock_cd):
+        convert(Path('dir'), 90)
+        
+        mock_cd.assert_called_once_with(Path('dir'),90)
+
+    @patch(PATH+'.make_scan',autospec=True)
+    def test_seo_scan(self, mock_sc):
+        seo_scan()
+
+        mock_sc.assert_called_once()
+        
 
 TEMPLATES = [
     {"template_name": "site_1", "lang": "ua"},
@@ -83,3 +95,7 @@ class ComplectionTest(TestCase):
         result = complete_lang(ctx, "ua")
 
         self.assertEqual([], result)
+
+
+
+
