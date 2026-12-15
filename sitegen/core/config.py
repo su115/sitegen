@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import shutil
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -13,19 +14,23 @@ CONFIG_SCHEMA_PATH = BASE_PATH / "config_schema.json"
 
 
 class Config:
+    js_asset_path: Path
+    css_asset_path: Path
+    template_directory: Path
+    sites_directory: Path
+    source_dir: Path
+
+    json_schema_disable: bool
+    minify: bool
+    auto_comments: bool
+    site_url: str
+
+    _templates: list[dict[str, str]]
+    _data_config: list[dict[str, str]]
+
     def __init__(self, config_file: str = "sitegen.yaml") -> None:
         self.config_file = config_file
-        self._templates: list[dict[str, str]] = []
-
-        self.template_directory: Path
-        self.sites_directory: Path
-        self.json_schema_disable: bool = False
-        self.minify: bool = False
-        self.auto_comments: bool = False
-        self.js_asset_path: Path
-        self.css_asset_path: Path
-
-        self.build_artifacts: list[Path] = []
+        self.config_path = Path(config_file)
 
     @property
     def templates(self) -> list[dict[str, str]]:
@@ -36,40 +41,46 @@ class Config:
         return copy.deepcopy(self._data_config)
 
     def load_config(self) -> Config:
-        config_path = Path(self.config_file)
-        if not config_path.exists():
+        if not self.config_path.exists():
             raise ValueError(f"Config {self.config_file} not found!")
-
-        raw_config_yaml = config_path.read_text(encoding="utf-8")
+        raw_config_yaml = self.config_path.read_text(encoding="utf-8")
         config_yaml = yaml.safe_load(raw_config_yaml)
 
+        self._validate_schema(config_yaml=config_yaml)
+        self._setup_fields(config_yaml=config_yaml)
+        return self
+
+    def _validate_schema(self, config_yaml: dict[str, Any]) -> None:
         sc = SchemaValidator(5)
         sc.verify_json_by_path(CONFIG_SCHEMA_PATH, config_yaml)
 
-        self.js_asset_path = Path(config_yaml["js_asset_path"])
-        self.css_asset_path = Path(config_yaml["css_asset_path"])
-        self.template_directory = Path(config_yaml["template_directory"])
-        self.sites_directory = Path(config_yaml["sites_directory"])
-        self.source_dir = Path(config_yaml["source_dir"])
-        self.json_schema_disable = config_yaml["json_schema_disable"]
-        self.minify = config_yaml["minify"]
-        self.auto_comments = config_yaml["auto_comments"]
-        self.site_url = config_yaml["site_url"]
+    def _setup_fields(self, config_yaml: dict[str, Any]) -> None:
+        directories = [
+            "js_asset_path",
+            "css_asset_path",
+            "template_directory",
+            "sites_directory",
+            "source_dir",
+        ]
+        for directory in directories:
+            setattr(self, directory, Path(config_yaml[directory]))
+
+        fields = [
+            "json_schema_disable",
+            "minify",
+            "auto_comments",
+            "site_url",
+        ]
+        for field in fields:
+            setattr(self, field, config_yaml[field])
 
         self._templates = config_yaml["templates"]
         self._data_config = config_yaml["data_config"]
 
-        return self
-
     def init(self) -> None:
-        config_file = Path(self.config_file)
-        if not config_file.is_file():
-            print(f"Config file not found {str(config_file)!r}!")
-            shutil.copy(BASE_PATH / "skel/sitegen.yaml", config_file)
+        if not self.config_path.is_file():
+            print(f"Config file not found {self.config_file}!")
+            shutil.copy(BASE_PATH / "skel/sitegen.yaml", self.config_file)
             print("Config file was generated!")
 
         self.load_config()
-
-
-if __name__ == "__main__":
-    Config().load_config()

@@ -85,9 +85,9 @@ class RichResult(SimpleResult):
 
 class PageContext:
     def setup(self, site_config: Config, file_path: Path) -> PageContext:
-        self.site_url = site_config.site_url
-        self.root_dir = site_config.sites_directory
-        self.source_dir = site_config.source_dir
+        self.site_url: str = site_config.site_url
+        self.root_dir: Path = site_config.sites_directory
+        self.source_dir: Path = site_config.source_dir
 
         html = file_path.read_text(encoding="utf-8")
         self.soup = BeautifulSoup(html, "html.parser")
