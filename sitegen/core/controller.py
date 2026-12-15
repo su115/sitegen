@@ -134,7 +134,7 @@ class Controller:
 
         assets = Collector.collect_assets(template_dir=template_dir, blocks=blocks, minify=self.minify, add_comment=self.auto_comments)
         block_dict = self._create_asset_links(assets_dict=assets, template_name=template_name, version=version)
-        parser = Jinja2Parser(template_dir=template_dir, content_data=content_data, content_keys={}, add_html_comment=self.auto_comments)
+        parser = Jinja2Parser(template_dir=template_dir, content_data=content_data, add_html_comment=self.auto_comments)
         for block in blocks:
             block_dict.update(parser.parse_block(block=block, inline_blocks=block_dict))
         return block_dict[ENTRY_POINT]

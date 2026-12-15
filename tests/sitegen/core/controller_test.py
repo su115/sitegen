@@ -277,7 +277,7 @@ call(self.c, content_path="content_data_path"),
         mock_gt.assert_called_once_with(self.c, "t_name")
         mock_col.assert_called_once_with(template_dir=mock_gt.return_value, blocks=blocks, minify=self.c.minify, add_comment=self.c.auto_comments)
         mock_cr_assets.assert_called_once_with(self.c, assets_dict=mock_col.return_value, template_name="t_name", version="version")
-        mock_j2.assert_called_once_with(template_dir=mock_gt.return_value, content_data="content_data", content_keys={},add_html_comment=self.c.auto_comments)
+        mock_j2.assert_called_once_with(template_dir=mock_gt.return_value, content_data="content_data", add_html_comment=self.c.auto_comments)
 
     def test__write_template_content(self):
         site_file = Mock()
