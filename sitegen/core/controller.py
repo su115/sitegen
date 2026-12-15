@@ -73,7 +73,7 @@ class Controller:
             print("Config file was generated!")
 
         self.load_config()
-        if  self.template_directory.exists() or self.sites_directory.exists():
+        if self.template_directory.exists() or self.sites_directory.exists():
             msg = f"""Please cleanup environment!
 {str(self.template_directory)!r} or {str(self.sites_directory)!r} exists!
 """
@@ -83,7 +83,7 @@ class Controller:
         self.sites_directory.mkdir(exist_ok=True, parents=True)
 
         shutil.copytree(BASE_PATH / "skel/block", self.template_directory, dirs_exist_ok=True)
-        shutil.copytree(BASE_PATH / "skel/json_backbone", './data', dirs_exist_ok=True)
+        shutil.copytree(BASE_PATH / "skel/json_backbone", "./data", dirs_exist_ok=True)
 
     def _validate_content(self, content: Content, schema_path: Path) -> None:
         sc = SchemaValidator(5)
@@ -104,7 +104,7 @@ class Controller:
 
     def _create_asset_links(self, assets_dict: dict[str, str], template_name: str, version: str) -> dict[str, str]:
         if not version:
-                version = "xxxx"
+            version = "xxxx"
 
         css_rel_path = self.css_asset_path / f"{template_name}_{version}.css"
         css_rel = self._create_asset_file(css_rel_path, assets_dict["block_css"])
@@ -129,7 +129,7 @@ class Controller:
             self._validate_content(content=content_data, schema_path=content_data_schema_path)
         return content_data
 
-    def _parse_template(self, blocks: list[Block], template_name: str, content_data: Content,version: str) -> str:
+    def _parse_template(self, blocks: list[Block], template_name: str, content_data: Content, version: str) -> str:
         template_dir = self._get_template_dir(template_name)
 
         assets = Collector.collect_assets(template_dir=template_dir, blocks=blocks, minify=self.minify, add_comment=self.auto_comments)
@@ -139,8 +139,8 @@ class Controller:
             block_dict.update(parser.parse_block(block=block, inline_blocks=block_dict))
         return block_dict[ENTRY_POINT]
 
-    def _write_template_content(self, template_name: str, lang: str, file_content: str, minify: bool = False,prefix:str='') -> None:
-        site_file = self.sites_directory / prefix.lstrip('/') /f"{template_name}_{lang}.html"
+    def _write_template_content(self, template_name: str, lang: str, file_content: str, minify: bool = False, prefix: str = "") -> None:
+        site_file = self.sites_directory / prefix.lstrip("/") / f"{template_name}_{lang}.html"
         site_file.parent.mkdir(parents=True, exist_ok=True)
         if self.minify:
             file_content = minify_html.minify(
@@ -156,7 +156,7 @@ class Controller:
     def _get_template_dir(self, template_name: str) -> Path:
         return self.template_directory / template_name
 
-    def build(self, template_name: str, lang: str, content_data_path: Path, version: str = "", prefix:str='') -> None:
+    def build(self, template_name: str, lang: str, content_data_path: Path, version: str = "", prefix: str = "") -> None:
         if {"template_name": template_name, "lang": lang} not in self.templates:
             msg = f"Template {template_name!r} with lang {lang!r} is not supported!"
             raise ValueError(msg)
@@ -164,15 +164,17 @@ class Controller:
 
         content_data = self._get_contents(template_name=template_name, lang=lang, content_data_path=content_data_path)
 
-        file_content = self._parse_template(
-            blocks=blocks, template_name=template_name, content_data=content_data, version=version
-        )
+        file_content = self._parse_template(blocks=blocks, template_name=template_name, content_data=content_data, version=version)
         self._write_template_content(template_name=template_name, lang=lang, file_content=file_content, prefix=prefix)
 
     def regenerate(self) -> None:
         for t_dict in self.data_config:
             self.build(
-                template_name=t_dict["template_name"], lang=t_dict["lang"], content_data_path=Path(t_dict["data_path"]), version=t_dict["version"], prefix=t_dict['prefix']
+                template_name=t_dict["template_name"],
+                lang=t_dict["lang"],
+                content_data_path=Path(t_dict["data_path"]),
+                version=t_dict["version"],
+                prefix=t_dict["prefix"],
             )
 
     @property
