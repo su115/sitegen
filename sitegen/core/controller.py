@@ -117,6 +117,9 @@ class Controller:
                 version=t_dict["version"],
                 prefix=t_dict["prefix"],
             )
+        self._gen_sitemap_and_robots()
+
+    def _gen_sitemap_and_robots(self) -> None:
         site_mapper = SiteMapper().setup(self.c)
         site_mapper.write_robots()
         site_mapper.write_sitemap()

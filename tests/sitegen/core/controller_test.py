@@ -215,9 +215,9 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
         mock_w.assert_called_once_with(self.c,template_name='template_name',lang='lang',file_content=mock_p.return_value, prefix='prefix')
 
 
-
+    @patch(PATH+'.Controller._gen_sitemap_and_robots',autospec=True)
     @patch(PATH+'.Controller.build',autospec=True)
-    def test_regenerate(self,mock_b):
+    def test_regenerate(self,mock_b, mock_g):
         self.cfg.data_config = [
 {
 'template_name': 't',
@@ -237,7 +237,16 @@ content_data_path=Path('data_path'),
 version='version',
 prefix='prefix',
 )
+        mock_g.assert_called_once()
 
+    @patch(PATH+'.SiteMapper',autospec=True)
+    def test__gen_sitemap_and_robots(self, mock_s):
+        site_mapper = mock_s.return_value.setup.return_value
+
+        self.c._gen_sitemap_and_robots()
+
+        site_mapper.write_robots.assert_called_once()
+        site_mapper.write_sitemap.assert_called_once()        
 
     def test_artifacts(self):
         self.c.build_artifacts = ['a','b','b']
