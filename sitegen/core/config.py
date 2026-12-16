@@ -1,0 +1,108 @@
+from __future__ import annotations
+
+import copy
+import shutil
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from sitegen.core.validate_json import SchemaValidator
+
+BASE_PATH = Path(__file__).resolve().parent.parent
+CONFIG_SCHEMA_PATH = BASE_PATH / "config_schema.json"
+
+
+class Config:
+    js_asset_path: Path
+    css_asset_path: Path
+    template_directory: Path
+    sites_directory: Path
+    source_dir: Path
+
+    json_schema_disable: bool
+    minify: bool
+    auto_comments: bool
+    site_url: str
+
+    _templates: list[dict[str, str]]
+    _data_config: list[dict[str, str]]
+
+    def __init__(self, config_file: str = "sitegen.yaml") -> None:
+        self.config_file = config_file
+        self.config_path = Path(config_file)
+
+    @property
+    def templates(self) -> list[dict[str, str]]:
+        return copy.deepcopy(self._templates)
+
+    @property
+    def data_config(self) -> list[dict[str, str]]:
+        return copy.deepcopy(self._data_config)
+
+    def load_config(self) -> Config:
+        if not self.config_path.exists():
+            raise ValueError(f"Config {self.config_file} not found!")
+        raw_config_yaml = self.config_path.read_text(encoding="utf-8")
+        config_yaml = yaml.safe_load(raw_config_yaml)
+
+        self._validate_schema(config_yaml=config_yaml)
+        self._setup_fields(config_yaml=config_yaml)
+        return self
+
+    def _validate_schema(self, config_yaml: dict[str, Any]) -> None:
+        sc = SchemaValidator(5)
+        sc.verify_json_by_path(CONFIG_SCHEMA_PATH, config_yaml)
+
+    def _setup_fields(self, config_yaml: dict[str, Any]) -> None:
+        directories = [
+            "js_asset_path",
+            "css_asset_path",
+            "template_directory",
+            "sites_directory",
+            "source_dir",
+        ]
+        for directory in directories:
+            setattr(self, directory, Path(config_yaml[directory]))
+
+        fields = [
+            "json_schema_disable",
+            "minify",
+            "auto_comments",
+            "site_url",
+        ]
+        for field in fields:
+            setattr(self, field, config_yaml[field])
+
+        self._templates = config_yaml["templates"]
+        self._data_config = config_yaml["data_config"]
+
+    def init(self) -> None:
+        if not self.config_path.is_file():
+            print(f"Config file not found {self.config_file}!")
+            shutil.copy(BASE_PATH / "skel/sitegen.yaml", self.config_file)
+            print("Config file was generated!")
+
+        self.load_config()
+        self._create_directories()
+
+    def _create_directories(self) -> None:
+        if self.template_directory.exists() or self.sites_directory.exists():
+            msg = f"""Please cleanup environment!
+{str(self.template_directory)!r} or {str(self.sites_directory)!r} exists!
+"""
+            raise ValueError(msg)
+
+        self.template_directory.mkdir(exist_ok=True, parents=True)
+        self.sites_directory.mkdir(exist_ok=True, parents=True)
+
+        self._create_sym_link()
+
+        shutil.copytree(BASE_PATH / "skel/block", self.template_directory, dirs_exist_ok=True)
+        shutil.copytree(BASE_PATH / "skel/json_backbone", "./data", dirs_exist_ok=True)
+
+    def _create_sym_link(self) -> None:
+        self.source_dir.mkdir(exist_ok=True, parents=True)
+        new_path = self.sites_directory / self.source_dir
+
+        new_path.symlink_to(self.source_dir.resolve(), target_is_directory=True)

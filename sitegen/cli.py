@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Annotated
 
 import typer
 
+from sitegen.core.config import Config
 from sitegen.core.controller import Controller
+from sitegen.helpers.converter_webp import convert_directory
 from sitegen.helpers.helper import filesize
+from sitegen.seo.seo_scanner import make_scan
 
 app = typer.Typer(
     name="sitegen",
@@ -18,10 +22,11 @@ app = typer.Typer(
     rich_markup_mode="rich",
     pretty_exceptions_enable=False,
 )
+config = Config()
 
 
 def get_templates() -> list[dict[str, str]]:
-    cont = Controller().load_config()
+    cont = config.load_config()
     return cont.templates
 
 
@@ -57,25 +62,54 @@ def build(
     version: str = typer.Option("", "--version", help="Assets version"),
 ) -> None:
     print("Building ...")
-    Controller().load_config().build(template_name=template, lang=lang, content_data_path=Path(data), version=version)
+    Controller(config).load_config().build(template_name=template, lang=lang, content_data_path=Path(data), version=version)
 
 
 @app.command(help=("Initialize basic framework files."))
 def init() -> None:
     print("Initializing...")
-    Controller().initialize_skeleton()
+    Controller(config).initialize_skeleton()
 
 
-@app.command(help=("Initialize basic framewaork files."))
+@app.command(help=("Regenerate all sites +sitemap.xml +robots.txt"))
 def regenerate() -> None:
-    print("Initializing...")
-    Controller().load_config().regenerate()
+    print("Regeneration...")
+    Controller(config).load_config().regenerate()
 
 
 @app.command(help=("Get all filles size."))
 def size() -> None:
-    sites_dir = Controller().load_config().sites_directory
+    sites_dir = config.load_config().sites_directory
     filesize(sites_dir)
+
+
+@app.command(help="Convert images to WebP format")
+def convert(
+    directory: Annotated[
+        Path,
+        typer.Argument(
+            help="Directory containing images",
+            exists=True,
+            file_okay=False,
+            dir_okay=True,
+            readable=True,
+        ),
+    ],
+    quality: Annotated[
+        int,
+        typer.Option(
+            min=0,
+            max=100,
+            help="WebP quality (0-100, default: 85)",
+        ),
+    ] = 85,
+) -> None:
+    convert_directory(directory, quality)
+
+
+@app.command(help="Scan artifacts with SEO rules.")
+def seo_scan(verbose: Annotated[bool, typer.Option("--verbose", help="Verbose output.")] = False) -> None:
+    make_scan(verbose)
 
 
 if __name__ == "__main__":  # pragma: no cover

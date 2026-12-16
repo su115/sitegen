@@ -7,10 +7,13 @@ generation_artifacts/**
 **/.ruff_cache/
 **/.mypy_cache/
 **/.coverage
+**/*.swp
 htmlcov/
 python_environment/
 dist/
 sites/
 
 
+sources
+**/*.old
 sitegen.yaml
