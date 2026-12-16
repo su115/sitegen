@@ -25,6 +25,7 @@ minify-html = "^0.18.1"
 beautifulsoup4 = "^4.15.0"
 pillow = "^13.0.0"
 validators = "^0.36.0"
+langcodes = "^3.5.1"
 
 
 [tool.poetry.group.dev.dependencies]
