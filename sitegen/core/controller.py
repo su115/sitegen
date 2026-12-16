@@ -11,6 +11,7 @@ from sitegen.core.config import Config
 from sitegen.core.jinja2_parser import Jinja2Parser
 from sitegen.core.site import ENTRY_POINT, Block, Content
 from sitegen.core.validate_json import SchemaValidator
+from sitegen.helpers.sitemapper import SiteMapper
 
 
 class Controller:
@@ -91,7 +92,7 @@ class Controller:
             )
         site_file.write_text(file_content)
         self.build_artifacts.append(site_file)
-        print(f"Generated {site_file!s} [OK]")
+        print(f"Generated: {site_file!s} [OK]")
 
     def _get_template_dir(self, template_name: str) -> Path:
         return self.c.template_directory / template_name
@@ -116,6 +117,9 @@ class Controller:
                 version=t_dict["version"],
                 prefix=t_dict["prefix"],
             )
+        site_mapper = SiteMapper().setup(self.c)
+        site_mapper.write_robots()
+        site_mapper.write_sitemap()
 
     @property
     def artifacts(self) -> list[str]:

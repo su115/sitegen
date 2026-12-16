@@ -71,9 +71,9 @@ def init() -> None:
     Controller(config).initialize_skeleton()
 
 
-@app.command(help=("Initialize basic framewaork files."))
+@app.command(help=("Regenerate all sites +sitemap.xml +robots.txt"))
 def regenerate() -> None:
-    print("Initializing...")
+    print("Regeneration...")
     Controller(config).load_config().regenerate()
 
 
