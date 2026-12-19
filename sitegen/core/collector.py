@@ -7,7 +7,9 @@ from typing import Any
 import rcssmin
 import rjsmin
 
-from sitegen.core.site import Block, BlockHandler
+from sitegen.core.site import Block
+
+ENTRY_POINT = "main"
 
 Lang = str
 ContentType = str
@@ -15,8 +17,8 @@ ContentType = str
 
 class Collector:
     @classmethod
-    def load_structure(cls, template_dir: Path) -> list[dict[str, str]]:
-        structure_file = template_dir / "structure.json"
+    def load_structure(cls, template_dir: Path, template_name: str) -> list[dict[str, str]]:
+        structure_file = template_dir / template_name / "structure.json"
         if not structure_file.exists():
             raise ValueError(f"File not found {str(structure_file)!r}")
         raw_data = structure_file.read_text(encoding="utf-8")
@@ -26,23 +28,37 @@ class Collector:
     @classmethod
     def collect_blocks(cls, template_dir: Path, template_name: str) -> list[Block]:
         block_list = []
-        data: list[dict[str, Any]] = cls.load_structure(template_dir=template_dir)
+        data: list[dict[str, Any]] = cls.load_structure(template_dir=template_dir, template_name=template_name)
         for block_dict in data:
             inline_blocks = block_dict.get("inline_blocks", [])
             block_name = block_dict["block_name"]
             block = Block(template_name=template_name, inline_blocks=inline_blocks, block_name=block_name)
             block_list.append(block)
-        return BlockHandler.setup_blocks(block_list)
+        new_list = cls._setup_blocks_order(block_list)
+        cls._setup_blocks(block_list=new_list, template_dir=template_dir, template_name=template_name)
+        return new_list
 
     @classmethod
-    def _get_asset_content(cls, template_dir: Path, block_name: str, file: str) -> str:
-        asset_file = template_dir / str(block_name + file)
-        if asset_file.exists():
-            return asset_file.read_text(encoding="utf-8")
-        return ""
+    def _setup_blocks(cls, block_list: list[Block], template_dir: Path, template_name: str) -> None:
+        if not template_dir.is_dir():
+            msg = f"{template_dir!s} is not directory!"
+            raise ValueError(msg)
+
+        for block in block_list:
+            for block_path in template_dir.rglob("*.j2"):
+                if block_path.stem == block.block_name and block_path.stem != ENTRY_POINT:
+                    block.setup(block_path)
+                    break
+            else:
+                if block.block_name == ENTRY_POINT:
+                    b_path = template_dir / template_name / (ENTRY_POINT + ".j2")
+                    block.setup(b_path)
+                else:
+                    msg = f"Block: {block.block_name} files not found!"
+                    raise ValueError(msg)
 
     @classmethod
-    def collect_assets(cls, blocks: list[Block], template_dir: Path, minify: bool = False, add_comment: bool = False) -> dict[str, str]:
+    def collect_assets(cls, blocks: list[Block], minify: bool = False, add_comment: bool = False) -> dict[str, str]:
         text_css = []
         text_js = []
         blocks.reverse()
@@ -52,8 +68,8 @@ class Collector:
                 text_css.append(start)
                 text_js.append(start)
 
-            text_css.append(cls._get_asset_content(template_dir, block.block_name, ".css"))
-            text_js.append(cls._get_asset_content(template_dir, block.block_name, ".js"))
+            text_css.append(block.content_css())
+            text_js.append(block.content_js())
 
             if add_comment:
                 end = f"/* {block.block_name} END */"
@@ -70,3 +86,49 @@ class Collector:
             "block_css": "\n".join(text_css),
             "block_js": "\n".join(text_js),
         }
+
+    @classmethod
+    def _setup_blocks_order(cls, all_blocks: list[Block]) -> list[Block]:
+        if not all_blocks:
+            msg = "No block found!"
+            raise ValueError(msg)
+        cls._check_block_names(all_blocks)
+        return cls._sort_order_by_dependecies(ENTRY_POINT, all_blocks)
+
+    @classmethod
+    def _check_block_names(cls, blocks: list[Block]) -> None:
+        names = {}
+        for block in blocks:
+            if block.block_name in names:
+                msg = f"Found duplication {block.block_name}"
+                raise ValueError(msg)
+
+            names[block.block_name] = block
+        if ENTRY_POINT not in names:
+            msg = f"Not found entrypoint {ENTRY_POINT!r}!"
+            raise ValueError(msg)
+
+    @classmethod
+    def _sort_order_by_dependecies(cls, root_name: str, blocks: list[Block]) -> list[Block]:
+        graph = {b.block_name: b.inline_blocks for b in blocks}
+        temp = set()
+        visited = set()
+        result = []
+
+        def dfs(node: str) -> None:
+            if node in temp:
+                raise ValueError(f"Cycle detected at {node}")
+            if node in visited:
+                return
+            temp.add(node)
+            for dep in graph.get(node, []):
+                if dep not in graph:
+                    raise ValueError(f"Dependecy {dep} is not part of dependecy tree!")
+                dfs(node=dep)
+            temp.remove(node)
+            result.append(node)
+            visited.add(node)
+
+        dfs(root_name)
+        name_to_block = {b.block_name: b for b in blocks}
+        return [name_to_block[name] for name in result]

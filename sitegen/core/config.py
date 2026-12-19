@@ -25,7 +25,6 @@ class Config:
     auto_comments: bool
     site_url: str
 
-    _templates: list[dict[str, str]]
     _data_config: list[dict[str, str]]
 
     def __init__(self, config_file: str = "sitegen.yaml") -> None:
@@ -33,12 +32,25 @@ class Config:
         self.config_path = Path(config_file)
 
     @property
-    def templates(self) -> list[dict[str, str]]:
-        return copy.deepcopy(self._templates)
-
-    @property
     def data_config(self) -> list[dict[str, str]]:
         return copy.deepcopy(self._data_config)
+
+    @property
+    def site_names(self) -> list[str]:
+        result = []
+        for d in self._data_config:
+            site_name = d["prefix"].rstrip("/") + "/" + d["site_name"].lstrip("/")
+            result.append(site_name)
+        return result
+
+    def check_site_name(self, prefix: str, site_name: str) -> None:
+        if not prefix.startswith("/"):
+            raise ValueError(f"Invalid prefix: {prefix}")
+
+        fsite_name = prefix.rstrip("/") + "/" + site_name.lstrip("/")
+        if fsite_name not in self.site_names:
+            msg = f"Site {fsite_name} is not found in {self.config_file}!"
+            raise ValueError(msg)
 
     def load_config(self) -> Config:
         if not self.config_path.exists():
@@ -74,8 +86,28 @@ class Config:
         for field in fields:
             setattr(self, field, config_yaml[field])
 
-        self._templates = config_yaml["templates"]
+        self._check_data_config(config_yaml["data_config"])
         self._data_config = config_yaml["data_config"]
+
+    def _check_data_config(self, data_config: list[dict[str, str]]) -> None:
+        exists = []
+        for d_dict in data_config:
+            item = (d_dict["prefix"].rstrip("/"), d_dict["site_name"].lstrip("/"))
+            if item not in exists:
+                exists.append(item)
+            else:
+                msg = "Pair: site_name: {item[1]} and prefix: {item[0]} should be uniq!"
+                raise ValueError(msg)
+
+    def get_data_config_value(self, key: str, site_name: str, prefix: str) -> str:
+        for d_dict in self._data_config:
+            if site_name.lstrip("/") == d_dict["site_name"].lstrip("/") and prefix.rstrip("/") == d_dict["prefix"].rstrip("/"):
+                if key in d_dict:
+                    return d_dict[key]
+                msg = f"Key {key} not found in {d_dict}."
+                raise KeyError(msg)
+        msg = f"Pair: site_name: {site_name} and prefix: {prefix} not found!"
+        raise ValueError(msg)
 
     def init(self) -> None:
         if not self.config_path.is_file():

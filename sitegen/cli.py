@@ -25,44 +25,28 @@ app = typer.Typer(
 config = Config()
 
 
-def get_templates() -> list[dict[str, str]]:
+def complete_site_names(incomplete: str) -> list[str]:
     cont = config.load_config()
-    return cont.templates
-
-
-def complete_template(incomplete: str) -> list[str]:
-    templates = [k["template_name"] for k in get_templates()]
-    return [t for t in templates if t.startswith(incomplete)]
-
-
-def complete_lang(ctx: typer.Context, incomplete: str) -> list[str]:
-    temp = ctx.params.get("template")
-
-    langs = [k["lang"] for k in get_templates() if k["template_name"] == temp]
-    return [lang for lang in langs if lang.startswith(incomplete)]
+    return [t for t in cont.site_names if t.startswith(incomplete)]
 
 
 @app.command(help="List available sites")
-def templates() -> None:  # pragma: no cover
-    result: dict[str, list[str]] = {}
-    for item in get_templates():
-        if item["template_name"] not in result:
-            result[item["template_name"]] = []
-        result[item["template_name"]].append(item["lang"])
-
-    for template_name, langs in result.items():
-        print(f"{str(template_name).ljust(30)} {langs}")
+def site_names() -> None:  # pragma: no cover
+    cont = config.load_config()
+    for item in cont.site_names:
+        print(item)
 
 
 @app.command(help="Validate all blocks and build final static HTML site")
 def build(
-    template: str = typer.Option(..., "--template", autocompletion=complete_template),
-    lang: str = typer.Option(..., "--lang", autocompletion=complete_lang),
+    site_name: str = typer.Option(..., "--site", autocompletion=complete_site_names),
     data: str = typer.Option(..., "--data", help="Path to content data file or directory"),
     version: str = typer.Option("", "--version", help="Assets version"),
 ) -> None:
     print("Building ...")
-    Controller(config).load_config().build(template_name=template, lang=lang, content_data_path=Path(data), version=version)
+    sname = str(Path(site_name).name)
+    prefix = str(Path(site_name).parent)
+    Controller(config).load_config().build(site_name=sname, content_data_path=Path(data), version=version, prefix=prefix)
 
 
 @app.command(help=("Initialize basic framework files."))

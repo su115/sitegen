@@ -10,20 +10,6 @@
     "minify": {"type": "boolean"},
     "auto_comments": {"type": "boolean"},
     "json_schema_disable": {"type": "boolean"},
-    "templates": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "template_name": {"type": "string"},
-          "lang": {"type": "string"}
-        },
-        "required": [
-          "template_name",
-          "lang"
-        ]
-      }
-    },
     "source_dir": {"type": "string"},
     "site_url": {"type": "string","format": "uri"},
     "data_config": {
@@ -33,6 +19,7 @@
         "properties": {
           "data_path": {"type": "string"},
           "template_name": {"type": "string"},
+          "site_name": {"type": "string"},
           "prefix": {"type": "string"},
           "lang": {"type": "string"},
           "version": {"type": "string"}
@@ -41,6 +28,7 @@
           "data_path",
           "template_name",
           "prefix",
+          "site_name",
           "lang",
           "version"
         ]
@@ -55,7 +43,6 @@
     "minify",
     "auto_comments",
     "json_schema_disable",
-    "templates",
     "source_dir",
     "site_url",
     "data_config"

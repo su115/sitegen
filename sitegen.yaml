@@ -8,9 +8,6 @@ json_schema_disable: True
 
 
 
-templates:
-    - template_name: example
-      lang: en
 
 source_dir: "sources/"
 site_url: "http://example.com"
@@ -18,5 +15,6 @@ data_config:
     - data_path: data/main_common.json
       template_name: example
       prefix: /sites/
+      site_name: example_en.html
       lang: en
       version: 'xxxx'
