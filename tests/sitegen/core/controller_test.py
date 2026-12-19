@@ -147,9 +147,7 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
     
     @patch(PATH+'.Controller._get_asset_links',autospec=True)
     @patch(PATH+'.Jinja2Parser',autospec=True)
-    @patch(PATH+'.Controller._get_template_dir',autospec=True)
-    def test__parse_template(self,mock_t,mock_j,mock_cc):
-        mock_t.return_value = Path('template_dir')
+    def test__parse_template(self,mock_j,mock_cc):
         mock_j.return_value.parse_block.return_value = {'some':'data'}
         mock_cc.return_value = {'main':'data3221'}
 
@@ -157,9 +155,8 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
 
 
         self.assertEqual('data3221',r)
-        mock_t.assert_called_once_with(self.c,'template_name')
         mock_cc.assert_called_once_with(self.c,template_name='template_name', version='version')
-        mock_j.assert_called_once_with(template_dir=Path('template_dir'),content_data='content_data', add_html_comment='auto_comments')
+        mock_j.assert_called_once_with(config=self.cfg,content_data='content_data')
         mock_j.return_value.parse_block.assert_called_once_with(block='block_1',inline_blocks={'main':'data3221','some':'data'})
 
 

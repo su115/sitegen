@@ -76,10 +76,8 @@ class Controller:
         return content_data
 
     def _parse_template(self, blocks: list[Block], template_name: str, content_data: Content, version: str) -> str:
-        template_dir = self._get_template_dir(template_name)
-
         block_dict = self._get_asset_links(template_name=template_name, version=version)
-        parser = Jinja2Parser(template_dir=template_dir, content_data=content_data, add_html_comment=self.c.auto_comments)
+        parser = Jinja2Parser(content_data=content_data, config=self.c)
         for block in blocks:
             block_dict.update(parser.parse_block(block=block, inline_blocks=block_dict))
         return block_dict[ENTRY_POINT]

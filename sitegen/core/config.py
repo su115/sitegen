@@ -21,6 +21,7 @@ class Config:
     source_dir: Path
 
     json_schema_disable: bool
+    jinja2_strict: bool
     minify: bool
     auto_comments: bool
     site_url: str
@@ -80,6 +81,7 @@ class Config:
         fields = [
             "json_schema_disable",
             "minify",
+            "jinja2_strict",
             "auto_comments",
             "site_url",
         ]

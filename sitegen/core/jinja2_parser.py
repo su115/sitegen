@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-from pathlib import Path
+from jinja2 import ChainableUndefined, Environment, FileSystemLoader, StrictUndefined, Template
 
-from jinja2 import Environment, FileSystemLoader, StrictUndefined, Template
-
+from sitegen.core.config import Config
 from sitegen.core.site import Block, Content
 
 Lang = str
@@ -11,25 +10,32 @@ ContentType = str
 
 
 class Jinja2Parser:
-    def __init__(self, template_dir: Path, content_data: Content, add_html_comment: bool = False, debug: bool = False) -> None:
-        self.template_dir = template_dir
+    def __init__(self, config: Config, content_data: Content, debug: bool = False) -> None:
+        self.config = config
+        self.template_dir = config.template_directory
         self.content_data = content_data
         self.env: Environment
-        self.add_html_comment = add_html_comment
 
         if not debug:  # pragma: no cover
             self._setup()
 
     def _setup(self) -> None:
-        self.env = Environment(
-            loader=FileSystemLoader("."),
-            undefined=StrictUndefined,
-            autoescape=False,
-        )
+        if self.config.jinja2_strict:
+            self.env = Environment(
+                loader=FileSystemLoader("."),
+                undefined=StrictUndefined,
+                autoescape=False,
+            )
+        else:
+            self.env = Environment(
+                loader=FileSystemLoader("."),
+                undefined=ChainableUndefined,
+                autoescape=False,
+            )
 
     def _get_template(self, block: Block) -> Template:
         self.env.globals["raise"] = RuntimeError
-        template_path = self.template_dir / str(block.block_name + ".j2")
+        template_path = block.template_j2_path
         return self.env.get_template(str(template_path))
 
     def parse_block(self, block: Block, inline_blocks: dict[str, str]) -> dict[str, str]:
@@ -48,7 +54,7 @@ class Jinja2Parser:
         return self._split_content(block.block_name, result)
 
     def _comment_result(self, block_name: str, data: str) -> str:
-        if self.add_html_comment:
+        if self.config.auto_comments:
             return "\n".join([f"<!-- {block_name} START -->", data, f"<!-- {block_name} END -->"])
         return data
 

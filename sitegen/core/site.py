@@ -63,7 +63,6 @@ class Block:
 
     def setup(self, template_j2_path: Path) -> None:
         self.template_j2_path = template_j2_path
-
         parent_dir = template_j2_path.parent
         self.css_path = parent_dir / (self.block_name + ".css")
         self.js_path = parent_dir / (self.block_name + ".js")

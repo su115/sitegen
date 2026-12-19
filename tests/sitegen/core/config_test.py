@@ -60,6 +60,7 @@ class ConfigTest(TestCase):
             "source_dir": Path('./source_dir'),
             "json_schema_disable": True,
             "minify": True,
+            "jinja2_strict": True,
             "auto_comments": True,
             "site_url": 'http://test.me/',
             "data_config": 'expected_data_config',

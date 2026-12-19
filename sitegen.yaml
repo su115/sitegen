@@ -2,6 +2,7 @@ template_directory: "./templates/"
 sites_directory:  "./generation_artifacts"
 js_asset_path: "/assets/js/"
 css_asset_path: "/assets/css/"
+jinja2_strict: True
 minify: False
 auto_comments: True
 json_schema_disable: True
