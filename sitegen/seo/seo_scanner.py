@@ -16,6 +16,9 @@ class PageScanner:
         for file_path in root_dir.rglob("*.html"):
             if not file_path.is_file():
                 continue
+
+            if str(file_path) in self.sconfig.seo_scanner_exclude:
+                continue
             pcon = PageContext().setup(file_path=file_path, site_config=self.sconfig)
             for rule in self.rules:
                 self.results += rule.verify(pcon)

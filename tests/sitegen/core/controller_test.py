@@ -68,45 +68,53 @@ class ControllerTest(TestCase):
     @patch(PATH+'.Controller._create_asset_file',autospec=True)
     def test__create_asset_links(self, mock_c):
         asset_dict = {'block_js': 'JS', 'block_css': 'CSS'}        
-        mock_c.side_effect = ['css_rel','js_rel']
-        expected = {'css_link': '<link rel="stylesheet" href="css_rel" />', 'js_link': '<script src="js_rel" defer></script>'}
         calls = [
 call(self.c,Path('css_asset_path/template_name_xxxx.css'),'CSS'),
 call(self.c,Path('js_asset_path/template_name_xxxx.js'),'JS'),
 ]
 
-        r = self.c._create_asset_links(asset_dict,'template_name', '')
+        self.c._create_asset_links(asset_dict,'template_name', '')
 
         mock_c.assert_has_calls(calls) 
-        self.assertEqual(expected,r) 
 
 
 
     @patch(PATH+'.Controller._create_asset_file',autospec=True)
     def test__create_asset_links_another_version(self, mock_c):
         asset_dict = {'block_js': 'JS', 'block_css': 'CSS'}        
-        mock_c.side_effect = ['css_rel','js_rel']
-        expected = {'css_link': '<link rel="stylesheet" href="css_rel" />', 'js_link': '<script src="js_rel" defer></script>'}
         calls = [
 call(self.c,Path('css_asset_path/template_name_xxxy.css'),'CSS'),
 call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
 ]
 
-        r = self.c._create_asset_links(asset_dict,'template_name', 'xxxy')
+        self.c._create_asset_links(asset_dict,'template_name', 'xxxy')
 
         mock_c.assert_has_calls(calls) 
-        self.assertEqual(expected,r) 
+
+    def test__get_asset_links(self):
+        expected ={'css_link': '<link rel="stylesheet" href="css_asset_path/template_name_xxxx.css" />', 'js_link': '<script src="js_asset_path/template_name_xxxx.js" defer></script>'}
+ 
+        r = self.c._get_asset_links('template_name','')
+
+        self.assertEqual(expected, r)
+
+
+    def test__get_asset_links_another_version(self):
+        expected ={'css_link': '<link rel="stylesheet" href="css_asset_path/template_name_version.css" />', 'js_link': '<script src="js_asset_path/template_name_version.js" defer></script>'}
+ 
+        r = self.c._get_asset_links('template_name','version')
+
+        self.assertEqual(expected, r)
+
 
 
     @patch(PATH+'.Collector.collect_blocks',autospec=True)
-    @patch(PATH+'.Controller._get_template_dir',autospec=True)
-    def test__get_blocks(self, mock_t, mock_c):
+    def test__get_blocks(self, mock_c):
 
         r = self.c._get_blocks('template_name')
 
         self.assertEqual(mock_c.return_value,r)
-        mock_t.assert_called_once_with(self.c,'template_name')
-        mock_c.assert_called_once_with(mock_t.return_value,'template_name')
+        mock_c.assert_called_once_with(self.cfg.template_directory,'template_name')
 
     @patch(PATH+'.Controller._get_template_dir',autospec=True)
     @patch(PATH+'.Controller._load_content',autospec=True)
@@ -115,7 +123,7 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
         mock_t.return_value = Path('template_dir')
         self.cfg.json_schema_disable = False
 
-        r = self.c._get_contents('template_name','lang','content_data_path')
+        r = self.c._get_contents('template_name','content_data_path')
 
         self.assertEqual(mock_l.return_value,r)
         mock_l.assert_called_once_with(self.c,content_path='content_data_path')
@@ -129,7 +137,7 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
         mock_t.return_value = Path('template_dir')
         self.cfg.json_schema_disable = True
 
-        r = self.c._get_contents('template_name','lang','content_data_path')
+        r = self.c._get_contents('template_name','content_data_path')
 
         self.assertEqual(mock_l.return_value,r)
         mock_l.assert_called_once_with(self.c,content_path='content_data_path')
@@ -137,12 +145,9 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
 
 
     
-    @patch(PATH+'.Controller._create_asset_links',autospec=True)
+    @patch(PATH+'.Controller._get_asset_links',autospec=True)
     @patch(PATH+'.Jinja2Parser',autospec=True)
-    @patch(PATH+'.Collector.collect_assets',autospec=True)
-    @patch(PATH+'.Controller._get_template_dir',autospec=True)
-    def test__parse_template(self,mock_t,mock_c,mock_j,mock_cc):
-        mock_t.return_value = Path('template_dir')
+    def test__parse_template(self,mock_j,mock_cc):
         mock_j.return_value.parse_block.return_value = {'some':'data'}
         mock_cc.return_value = {'main':'data3221'}
 
@@ -150,10 +155,8 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
 
 
         self.assertEqual('data3221',r)
-        mock_t.assert_called_once_with(self.c,'template_name')
-        mock_c.assert_called_once_with(template_dir=Path('template_dir'),blocks=['block_1'],minify='minify',add_comment='auto_comments')
-        mock_cc.assert_called_once_with(self.c,assets_dict=mock_c.return_value,template_name='template_name', version='version')
-        mock_j.assert_called_once_with(template_dir=Path('template_dir'),content_data='content_data', add_html_comment='auto_comments')
+        mock_cc.assert_called_once_with(self.c,template_name='template_name', version='version')
+        mock_j.assert_called_once_with(config=self.cfg,content_data='content_data')
         mock_j.return_value.parse_block.assert_called_once_with(block='block_1',inline_blocks={'main':'data3221','some':'data'})
 
 
@@ -165,7 +168,7 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
         site_file = self.cfg.sites_directory.__truediv__.return_value.__truediv__.return_value
 
         
-        self.c._write_template_content('template_name','lang','file_content', prefix='/prefix')
+        self.c._write_template_content('site_name','file_content', prefix='/prefix')
 
         self.assertEqual([site_file],self.c.build_artifacts)
         site_file.write_text.assert_called_once_with(mock_m.return_value)
@@ -179,7 +182,7 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
         site_file = self.cfg.sites_directory.__truediv__.return_value.__truediv__.return_value
 
         
-        self.c._write_template_content('template_name','lang','file_content', prefix='/prefix')
+        self.c._write_template_content('site_name','file_content', prefix='/prefix')
 
         self.assertEqual([site_file],self.c.build_artifacts)
         site_file.write_text.assert_called_once_with('file_content')
@@ -193,26 +196,22 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
 
         self.assertEqual(Path('template_directory/template_name'),r)
 
-    def test_failed_build(self):
-        self.cfg.templates = []
-
-        with self.assertRaises(ValueError):
-            self.c.build('template_name','lang','content_data_path','version','prefix')
-
-
+    @patch(PATH+'.Controller._write_assets',autospec=True)
     @patch(PATH+'.Controller._write_template_content',autospec=True)
     @patch(PATH+'.Controller._parse_template',autospec=True)
     @patch(PATH+'.Controller._get_contents',autospec=True)
     @patch(PATH+'.Controller._get_blocks',autospec=True)
-    def test_build(self, mock_b,mock_c,mock_p,mock_w):
-        self.cfg.templates = [{'template_name':'template_name','lang':'lang'}]
-
-        self.c.build('template_name','lang','content_data_path','version','prefix')
+    def test_build(self, mock_b,mock_c,mock_p,mock_w, mock_wa):
+        self.cfg.get_data_config_value.return_value='template_name'
+        self.c.build('content_data_path','site_name','prefix','version')
 
         mock_b.assert_called_once_with(self.c,template_name='template_name')
-        mock_c.assert_called_once_with(self.c,template_name='template_name',lang='lang',content_data_path='content_data_path')
+        mock_c.assert_called_once_with(self.c,template_name='template_name',content_data_path='content_data_path')
         mock_p.assert_called_once_with(self.c,blocks=mock_b.return_value,template_name='template_name',content_data=mock_c.return_value,version='version')
-        mock_w.assert_called_once_with(self.c,template_name='template_name',lang='lang',file_content=mock_p.return_value, prefix='prefix')
+        mock_w.assert_called_once_with(self.c,site_name='site_name',file_content=mock_p.return_value, prefix='prefix')
+        mock_wa.assert_called_once_with(self.c,blocks=mock_b.return_value,version='version',template_name='template_name')
+        self.cfg.get_data_config_value.assert_called_once_with('template_name',site_name='site_name',prefix='prefix')
+        self.cfg.check_site_name.assert_called_once_with(prefix='prefix',site_name='site_name')
 
 
     @patch(PATH+'.Controller._gen_sitemap_and_robots',autospec=True)
@@ -220,8 +219,7 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
     def test_regenerate(self,mock_b, mock_g):
         self.cfg.data_config = [
 {
-'template_name': 't',
-'lang': 'l',
+'site_name': 't',
 'data_path': 'data_path',
 'version': 'version',
 'prefix': 'prefix',
@@ -231,8 +229,7 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
         self.c.regenerate()
 
         mock_b.assert_called_once_with(self.c,
-template_name='t',
-lang='l',
+site_name='t',
 content_data_path=Path('data_path'),
 version='version',
 prefix='prefix',
@@ -255,4 +252,16 @@ prefix='prefix',
 
         self.assertEqual(['a','b'],r)
 
+
+    @patch(PATH+'.Controller._create_asset_links',autospec=True)
+    @patch(PATH+'.Collector.collect_assets',autospec=True)
+    def test__write_assets(self, mock_collect, mock_create):
+
+        self.c._write_assets('blocks','template_name','version')
+    
+        mock_collect.assert_called_once_with(blocks='blocks',minify=self.cfg.minify,add_comment=self.cfg.auto_comments)
+        mock_create.assert_called_once_with(self.c,assets_dict=mock_collect.return_value,template_name='template_name',version='version')
+
+
+        
 

@@ -1,7 +1,7 @@
 from unittest import TestCase
 from unittest.mock import ANY, MagicMock, Mock, patch
 
-from sitegen.core.jinja2_parser import Jinja2Parser, StrictUndefined
+from sitegen.core.jinja2_parser import Jinja2Parser, StrictUndefined, ChainableUndefined
 
 PATH = "sitegen.core.jinja2_parser"
 
@@ -11,9 +11,8 @@ class Jinja2ParserTest(TestCase):
     @patch(PATH + ".Environment", autospec=True)
     def test__get_template(self, mock_env, mock_fsl):
         template_dir = MagicMock()
-        template_dir.__truediv__.return_value = "template_dir/b.j2"
-        jp = Jinja2Parser(template_dir, "content_data", debug=False)
-        block = Mock(block_name="block_name")
+        jp = Jinja2Parser(Mock(template_dir=template_dir), "content_data", debug=False)
+        block = Mock(block_name="block_name", template_j2_path="template_dir/b.j2")
         mock_env.return_value.globals = {}
         expected_env = {"raise": RuntimeError}
 
@@ -32,7 +31,7 @@ class Jinja2ParserTest(TestCase):
     @patch(PATH + ".Jinja2Parser._get_template", autospec=True)
     @patch(PATH + ".Jinja2Parser._split_content", autospec=True)
     def test_parse_block(self, mock_spl, mock_gt):
-        jp = Jinja2Parser("block_dir", "content_data", debug=True)
+        jp = Jinja2Parser(Mock(template_dir="block_dir"), "content_data", debug=True)
         block = Mock(block_name="b1", content="block_cont")
         template = mock_gt.return_value
 
@@ -48,7 +47,7 @@ class Jinja2ParserTest(TestCase):
     def test__split_content_slit(self):
         data = "data1\n<!-- SPLIT -->\ndata2"
         expected = {"block_1_part1": "data1\n", "block_1_part2": "\ndata2"}
-        jp = Jinja2Parser("block_dir", "content_data", debug=True)
+        jp = Jinja2Parser(Mock(template_dir="block_dir",auto_comments=False), "content_data", debug=True)
 
         result = jp._split_content("block_1", data)
 
@@ -57,7 +56,7 @@ class Jinja2ParserTest(TestCase):
     def test__split_content_not_slit(self):
         data = "data1\ndata2"
         expected = {"block_1": data}
-        jp = Jinja2Parser("block_dir", "content_data", debug=True)
+        jp = Jinja2Parser(Mock(template_dir="block_dir",auto_comments=False), "content_data", debug=True)
 
         result = jp._split_content("block_1", data)
 
@@ -67,7 +66,7 @@ class Jinja2ParserTest(TestCase):
 
     def test_without_comments(self):
         expected =  'data'
-        jp = Jinja2Parser("block_dir", "content_data", add_html_comment=False, debug=True)
+        jp = Jinja2Parser(Mock(template_dir="block_dir",auto_comments=False), "content_data", debug=True)
 
         result = jp._comment_result('block_1','data')
         
@@ -76,10 +75,29 @@ class Jinja2ParserTest(TestCase):
 
     def test_with_comments(self):
         expected =  '<!-- block_1 START -->\ndata\n<!-- block_1 END -->'
-        jp = Jinja2Parser("block_dir", "content_data", add_html_comment=True, debug=True)
+        jp = Jinja2Parser(Mock(template_dir="block_dir",auto_comments=True), "content_data", debug=True)
 
         result = jp._comment_result('block_1','data')
         
         self.assertEqual(expected, result)
 
+    @patch(PATH+'.Environment',autospec=True)
+    def test_setup_strict(self, mock_e):
+        jp = Jinja2Parser(Mock(template_dir="block_dir",jinja2_strict=True), "content_data", debug=True)
 
+        jp._setup()
+
+        self.assertEqual(mock_e.return_value,jp.env)
+        mock_e.assert_called_once_with(loader=ANY,undefined=StrictUndefined,autoescape=False)
+
+ 
+    @patch(PATH+'.Environment',autospec=True)
+    def test_setup_not_strict(self, mock_e):
+        jp = Jinja2Parser(Mock(template_dir="block_dir",jinja2_strict=False), "content_data", debug=True)
+
+        jp._setup()
+
+        self.assertEqual(mock_e.return_value,jp.env)
+        mock_e.assert_called_once_with(loader=ANY,undefined=ChainableUndefined,autoescape=False)
+
+               

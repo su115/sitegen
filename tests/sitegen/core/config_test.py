@@ -50,19 +50,20 @@ class ConfigTest(TestCase):
         mock_v.assert_called_once_with(5)
         mock_v.return_value.verify_json_by_path.assert_called_once_with(CONFIG_SCHEMA_PATH, 'some data')
 
-    
-    def test_setup_fields(self):
+    @patch(PATH+'.Config._check_data_config',autospec=True)  
+    def test_setup_fields(self,mock_c):
         expected = {
             "template_directory": Path("./templates/"),
             "sites_directory": Path("./generation_artifacts"),
             "js_asset_path": Path("/assets/js/"),
             "css_asset_path": Path("/assets/css/"),
             "source_dir": Path('./source_dir'),
+            "seo_scanner_exclude": [],
             "json_schema_disable": True,
             "minify": True,
+            "jinja2_strict": True,
             "auto_comments": True,
             "site_url": 'http://test.me/',
-            "templates": 'expected_templates',
             "data_config": 'expected_data_config',
         }
         c = Config()
@@ -71,6 +72,8 @@ class ConfigTest(TestCase):
 
         for k,v in expected.items():
             self.assertEqual(v, getattr(c,k))
+
+        mock_c.assert_called_once_with(c,'expected_data_config')
 
     @patch(PATH+'.Config._create_directories',autospec=True)
     @patch(PATH+'.Config.load_config',autospec=True)
@@ -143,3 +146,80 @@ class ConfigTest(TestCase):
         c.source_dir.mkdir.assert_called_once_with(exist_ok=True, parents=True)
         new_path = c.sites_directory.__truediv__.return_value
         new_path.symlink_to.assert_called_once_with(c.source_dir.resolve.return_value, target_is_directory=True)
+
+
+
+    def test_site_names(self):
+        c = Config()
+        c._data_config = [{'site_name': '/s1.html','prefix': '/p/'}]
+
+        r = c.site_names
+
+        self.assertEqual(['/p/s1.html'],r) 
+
+    def test_check_site_name_ok(self):
+        c = Config()
+        c._data_config = [{'site_name': '/s1.html','prefix': '/p/'}]
+
+        c.check_site_name( '/p/','s1.html')
+
+
+    def test_check_site_name_err(self):
+        c = Config()
+        c._data_config = [{'site_name': '/s3.html','prefix': '/p/'}]
+
+        with self.assertRaises(ValueError):
+            c.check_site_name('/p/','/s1.html')
+
+    def test_check_site_name_invalid_prefix_err(self):
+        c = Config()
+        c._data_config = [{'site_name': '/s3.html','prefix': '/p/'}]
+
+        with self.assertRaises(ValueError):
+            c.check_site_name('p/','/s3.html')
+
+
+
+
+    def test__check_data_config_ok(self):
+        c = Config()
+        data_config = [{'site_name': '/s3.html','prefix': '/p/'},
+{'site_name': '/s1.html','prefix': '/p/'}
+]
+
+        c._check_data_config(data_config)
+
+    def test__check_data_config_err(self):
+        c = Config()
+        data_config = [{'site_name': '/s3.html','prefix': '/p/'},
+{'site_name': '/s3.html','prefix': '/p/'}
+]
+        with self.assertRaises(ValueError):
+            c._check_data_config(data_config)
+
+
+
+    def test_get_data_config_value_ok(self):
+        c = Config()
+        c._data_config = [{'site_name': '/s3.html','prefix': '/p/', 'another_key':"data"}]
+
+        r = c.get_data_config_value('another_key',site_name='s3.html', prefix='/p')
+
+        self.assertEqual('data',r)
+
+    def test_get_data_config_value_key_err(self):
+        c = Config()
+        c._data_config = [{'site_name': '/s3.html','prefix': '/p/', 'another_key':"data"}]
+
+        with self.assertRaises(KeyError):
+            c.get_data_config_value('some_key',site_name='s3.html', prefix='/p')
+
+
+    def test_get_data_config_value_not_found_err(self):
+        c = Config()
+        c._data_config = [{'site_name': '/s2.html','prefix': '/p/', 'another_key':"data"}]
+
+        with self.assertRaises(ValueError):
+            c.get_data_config_value('another_key',site_name='s3.html', prefix='/p')
+
+

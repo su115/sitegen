@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import copy
 import json
+from pathlib import Path
 from typing import Any, Iterator
-
-ENTRY_POINT = "main"
 
 
 class Content:
@@ -57,51 +56,36 @@ class Block:
         self.inline_blocks = inline_blocks
         self.block_name = block_name
         self.template_name = template_name
+        self.css_path: Path
+        self.js_path: Path
+        self.example_json_path: Path
+        self._strip_assets: bool = False
 
+    def setup(self, template_j2_path: Path) -> None:
+        self.template_j2_path = template_j2_path
+        parent_dir = template_j2_path.parent
+        self.css_path = parent_dir / (self.block_name + ".css")
+        self.js_path = parent_dir / (self.block_name + ".js")
 
-class BlockHandler:
-    @classmethod
-    def setup_blocks(cls, all_blocks: list[Block]) -> list[Block]:
-        if not all_blocks:
-            msg = "No block found!"
-            raise ValueError(msg)
-        cls._check_block_names(all_blocks)
-        return cls._sort_order_by_dependecies(ENTRY_POINT, all_blocks)
+    def strip_assets(self) -> None:
+        self._strip_assets = True
 
-    @classmethod
-    def _check_block_names(cls, blocks: list[Block]) -> None:
-        names = {}
-        for block in blocks:
-            if block.block_name in names:
-                msg = f"Found duplication {block.block_name}"
+    def _get_content(self, spath: Path, should_exists: bool = False, empty: bool = False) -> str:
+        if empty:
+            return ""
+        if not spath.is_file():
+            if should_exists:
+                msg = f"File not found {spath!s}!"
                 raise ValueError(msg)
+            # File not exists and its ok
+            return ""
+        return spath.read_text()
 
-            names[block.block_name] = block
-        if ENTRY_POINT not in names:
-            msg = f"Not found entrypoint {ENTRY_POINT!r}!"
-            raise ValueError(msg)
+    def content_j2(self) -> str:
+        return self._get_content(self.template_j2_path, True, False)
 
-    @classmethod
-    def _sort_order_by_dependecies(cls, root_name: str, blocks: list[Block]) -> list[Block]:
-        graph = {b.block_name: b.inline_blocks for b in blocks}
-        temp = set()
-        visited = set()
-        result = []
+    def content_css(self) -> str:
+        return self._get_content(self.css_path, False, self._strip_assets)
 
-        def dfs(node: str) -> None:
-            if node in temp:
-                raise ValueError(f"Cycle detected at {node}")
-            if node in visited:
-                return
-            temp.add(node)
-            for dep in graph.get(node, []):
-                if dep not in graph:
-                    raise ValueError(f"Dependecy {dep} is not part of dependecy tree!")
-                dfs(node=dep)
-            temp.remove(node)
-            result.append(node)
-            visited.add(node)
-
-        dfs(root_name)
-        name_to_block = {b.block_name: b for b in blocks}
-        return [name_to_block[name] for name in result]
+    def content_js(self) -> str:
+        return self._get_content(self.js_path, False, self._strip_assets)

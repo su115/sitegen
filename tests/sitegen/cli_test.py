@@ -2,7 +2,7 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from sitegen.cli import build, complete_lang, complete_template, get_templates, init, regenerate, size, seo_scan, convert
+from sitegen.cli import build, init, regenerate, size, seo_scan, convert, complete_site_names
 
 PATH = "sitegen.cli"
 
@@ -10,12 +10,12 @@ PATH = "sitegen.cli"
 class CliTest(TestCase):
     @patch(PATH + ".Controller", autospec=True)
     def test_build(self, mock_build):
-        build("template", "lang", "data", "version")
+        build("/site_name", "data", version="version")
 
         mock_build.assert_called_once()
         mock_build.return_value.load_config.assert_called_once()
         mock_build.return_value.load_config.return_value.build.assert_called_once_with(
-            template_name="template", lang="lang", content_data_path=Path("data"), version="version"
+            site_name='site_name', content_data_path=Path("data"), version="version", prefix='/'
         )
 
     @patch(PATH + ".Controller", autospec=True)
@@ -53,49 +53,10 @@ class CliTest(TestCase):
         mock_sc.assert_called_once()
         
 
-TEMPLATES = [
-    {"template_name": "site_1", "lang": "ua"},
-    {"template_name": "site_2", "lang": "pl"},
-    {"template_name": "another_1", "lang": "en"},
-    {"template_name": "this_1", "lang": "ru"},
-]
-
-
 class ComplectionTest(TestCase):
-    @patch(PATH + ".config.load_config",autospec=True)
-    def test_get_templates(self, mock_cnt):
-        result = get_templates()
-
-        mock_cnt.assert_called_once()
-        mock_cnt.assert_called_once()
-        self.assertEqual(mock_cnt.return_value.templates, result)
-
-    @patch(PATH + ".get_templates", return_value=TEMPLATES, autospec=True)
-    def test_complete_template_found(self, mock_gs):
-        result = complete_template("s")
-
-        self.assertEqual(["site_1", "site_2"], result)
-
-    @patch(PATH + ".get_templates", return_value=TEMPLATES, autospec=True)
-    def test_complete_template_not_found(self, mock_gs):
-        result = complete_template("z")
-
-        self.assertEqual([], result)
-
-    @patch(PATH + ".get_templates", return_value=TEMPLATES, autospec=True)
-    def test_complete_lang_found(self, mock_gs):
-        ctx = Mock(params={"template": "site_2"})
-        result = complete_lang(ctx, "p")
-
-        self.assertEqual(["pl"], result)
-
-    @patch(PATH + ".get_templates", return_value=TEMPLATES, autospec=True)
-    def test_complete_lang_not_found(self, mock_gs):
-        ctx = Mock(params={"site": "site_3"})
-        result = complete_lang(ctx, "ua")
-
-        self.assertEqual([], result)
-
-
-
-
+    @patch(PATH+'.config.load_config',autospec=True)
+    def test_complete_site_names(self, mock_load):
+        mock_load.return_value.site_names = ['/some','/other','whatever']
+        r = complete_site_names('/')
+        
+        self.assertEqual(['/some','/other'],r)

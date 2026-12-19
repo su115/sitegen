@@ -2,15 +2,13 @@ template_directory: "./templates/"
 sites_directory:  "./generation_artifacts"
 js_asset_path: "/assets/js/"
 css_asset_path: "/assets/css/"
+jinja2_strict: True
 minify: False
 auto_comments: True
 json_schema_disable: True
+seo_scanner_exclude: []
 
 
-
-templates:
-    - template_name: example
-      lang: en
 
 source_dir: "sources/"
 site_url: "http://example.com"
@@ -18,5 +16,6 @@ data_config:
     - data_path: data/main_common.json
       template_name: example
       prefix: /sites/
+      site_name: example_en.html
       lang: en
       version: 'xxxx'

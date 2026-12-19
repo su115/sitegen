@@ -1,6 +1,7 @@
 from unittest import TestCase
 from unittest.mock import MagicMock, Mock, patch
 
+from sitegen.core.site import Block
 from sitegen.core.collector import Collector
 
 PATH = "sitegen.core.collector"
@@ -11,10 +12,10 @@ class CollectorLoadStructureTest(TestCase):
     def test_ok(self, mock_load):
         structure_file = MagicMock()
         template_dir = MagicMock()
-        template_dir.__truediv__.return_value = structure_file
+        template_dir.__truediv__.return_value.__truediv__.return_value = structure_file
         structure_file.exists.return_value = True
 
-        result = Collector.load_structure(template_dir)
+        result = Collector.load_structure(template_dir,'template_name')
 
         self.assertEqual(mock_load.return_value, result)
         mock_load.assert_called_once_with(structure_file.read_text.return_value)
@@ -24,55 +25,32 @@ class CollectorLoadStructureTest(TestCase):
     def test_file_not_found(self, mock_load):
         structure_file = MagicMock()
         template_dir = MagicMock()
-        template_dir.__truediv__.return_value = structure_file
+        template_dir.__truediv__.return_value.__truediv__.return_value = structure_file
         structure_file.exists.return_value = False
 
         with self.assertRaises(ValueError):
-            Collector.load_structure(template_dir)
+            Collector.load_structure(template_dir, 'template_name')
 
         mock_load.assert_not_called()
 
 
 class CollectorCollectBlocks(TestCase):
-    @patch(PATH + ".BlockHandler.setup_blocks", autospec=True)
+    @patch(PATH + ".Collector._setup_blocks",autospec=True)
+    @patch(PATH + ".Collector._setup_blocks_order", autospec=True)
     @patch(PATH + ".Collector.load_structure", autospec=True)
-    def test_ok(self, mock_load, mock_hsetup):
+    def test_ok(self, mock_load, mock_hsetup, mock_s):
         data = [{"block_name": "test_block"}]
         mock_load.return_value = data
 
         result = Collector.collect_blocks("t_dir", "t_name")
 
         self.assertEqual(mock_hsetup.return_value, result)
+        mock_s.assert_called_once()
         mock_hsetup.assert_called_once()
         block = mock_hsetup.call_args.args[0][0]
         self.assertEqual("t_name", block.template_name)
         self.assertEqual("test_block", block.block_name)
         self.assertEqual([], block.inline_blocks)
-
-
-class CollectorGetAssetContent(TestCase):
-    def test_empty(self):
-        asset_file = Mock()
-        asset_file.exists.return_value = False
-        template_dir = MagicMock()
-        template_dir.__truediv__.return_value = asset_file
-
-        result = Collector._get_asset_content(template_dir, "test_block", "style.css")
-
-        self.assertEqual("", result)
-        template_dir.__truediv__.assert_called_with("test_blockstyle.css")
-
-    def test_ok(self):
-        asset_file = Mock()
-        asset_file.exists.return_value = True
-        template_dir = MagicMock()
-        template_dir.__truediv__.return_value = asset_file
-
-        result = Collector._get_asset_content(template_dir, "test_block", "style.css")
-
-        self.assertEqual(asset_file.read_text.return_value, result)
-        template_dir.__truediv__.assert_called_with("test_blockstyle.css")
-        asset_file.read_text.assert_called_once_with(encoding="utf-8")
 
 
 def get_asset_content(t, b, n):
@@ -84,52 +62,167 @@ def get_same(e):
 
 
 class CollectorCollectAssetsTest(TestCase):
-    def setUp(self):
-        self.expected_with_comments =  {'block_css': '/* b2 START */\nt_dir/b2.css\n/* b2 END */\n/* b1 START */\nt_dir/b1.css\n/* b1 END */', 'block_js': '/* b2 START */\nt_dir/b2.js\n/* b2 END */\n/* b1 START */\nt_dir/b1.js\n/* b1 END */'}
-
-        self.expected = {'block_css': 't_dir/b2.css\nt_dir/b1.css', 'block_js': 't_dir/b2.js\nt_dir/b1.js'}
-        self.blocks = [Mock(block_name="b1"), Mock(block_name="b2")]
-
     @patch(PATH + ".rjsmin.jsmin", side_effect=get_same, autospec=True)
     @patch(PATH + ".rcssmin.cssmin", side_effect=get_same, autospec=True)
-    @patch(PATH + ".Collector._get_asset_content", autospec=True)
-    def test_with_minify(self, mock_gac, mock_css, mock_js):
-        mock_gac.side_effect = get_asset_content
+    def test_with_minify(self, mock_css, mock_js):
+        expected = {'block_css': 't_dir/b2.css\nt_dir/b1.css', 'block_js': 't_dir/b2.js\nt_dir/b1.js'}
+        b1 = Mock(block_name="b1")
+        b1.content_css.return_value = 't_dir/b1.css'
+        b1.content_js.return_value = 't_dir/b1.js'
+        b2 = Mock(block_name="b2")
+        b2.content_css.return_value = 't_dir/b2.css'
+        b2.content_js.return_value = 't_dir/b2.js'
 
-        result = Collector.collect_assets(self.blocks, "t_dir", minify=True)
+        result = Collector.collect_assets([b1,b2], minify=True)
         print(result)
-        self.assertEqual(self.expected, result)
-        self.assertEqual("b1", self.blocks[0].block_name)
-        self.assertEqual("b2", self.blocks[1].block_name)
-        mock_css.assert_called_once_with(self.expected["block_css"])
-        mock_js.assert_called_once_with(self.expected["block_js"])
+        self.assertEqual(expected, result)
+        mock_css.assert_called_once_with(expected["block_css"])
+        mock_js.assert_called_once_with(expected["block_js"])
 
     @patch(PATH + ".rjsmin.jsmin", autospec=True)
     @patch(PATH + ".rcssmin.cssmin",  autospec=True)
-    @patch(PATH + ".Collector._get_asset_content", autospec=True)
-    def test_without_minify(self, mock_gac, mock_css, mock_js):
-        mock_gac.side_effect = get_asset_content
+    def test_without_minify(self, mock_css, mock_js):
+        expected = {'block_css': 't_dir/b2.css\nt_dir/b1.css', 'block_js': 't_dir/b2.js\nt_dir/b1.js'}
+        b1 = Mock(block_name="b1")
+        b1.content_css.return_value = 't_dir/b1.css'
+        b1.content_js.return_value = 't_dir/b1.js'
+        b2 = Mock(block_name="b2")
+        b2.content_css.return_value = 't_dir/b2.css'
+        b2.content_js.return_value = 't_dir/b2.js'
 
-        result = Collector.collect_assets(self.blocks, "t_dir", minify=False)
 
-        self.assertEqual(self.expected, result)
-        self.assertEqual("b1", self.blocks[0].block_name)
-        self.assertEqual("b2", self.blocks[1].block_name)
+        result = Collector.collect_assets([b1,b2], minify=False)
+
+        self.assertEqual(expected, result)
         mock_css.assert_not_called()
         mock_js.assert_not_called()
 
     @patch(PATH + ".rjsmin.jsmin", autospec=True)
     @patch(PATH + ".rcssmin.cssmin",  autospec=True)
-    @patch(PATH + ".Collector._get_asset_content", autospec=True)
-    def test_with_comments(self, mock_gac, mock_css, mock_js):
-        mock_gac.side_effect = get_asset_content
+    def test_with_comments(self, mock_css, mock_js):
+        expected =  {'block_css': '/* b2 START */\nt_dir/b2.css\n/* b2 END */\n/* b1 START */\nt_dir/b1.css\n/* b1 END */', 'block_js': '/* b2 START */\nt_dir/b2.js\n/* b2 END */\n/* b1 START */\nt_dir/b1.js\n/* b1 END */'}
+        b1 = Mock(block_name="b1")
+        b1.content_css.return_value = 't_dir/b1.css'
+        b1.content_js.return_value = 't_dir/b1.js'
+        b2 = Mock(block_name="b2")
+        b2.content_css.return_value = 't_dir/b2.css'
+        b2.content_js.return_value = 't_dir/b2.js'
 
-        result = Collector.collect_assets(self.blocks, "t_dir", minify=False, add_comment=True)
+        result = Collector.collect_assets([b1,b2], minify=False, add_comment=True)
 
-        self.assertEqual(self.expected_with_comments, result)
-        self.assertEqual("b1", self.blocks[0].block_name)
-        self.assertEqual("b2", self.blocks[1].block_name)
+        self.assertEqual(expected, result)
         mock_css.assert_not_called()
         mock_js.assert_not_called()
+
+
+
+
+class SetupOrderTest(TestCase):
+    def test_empty(self):
+        with self.assertRaises(ValueError):
+            Collector._setup_blocks_order([])
+
+    def test_same_block_names(self):
+        blocks = [Block("templ", "aa", []), Block("templ", "aa", [])]
+        with self.assertRaises(ValueError):
+            Collector._setup_blocks_order(blocks)
+
+    def test_block_order(self):
+        blocks = [
+            Block("t", "aa", ["ee"]),
+            Block("t", "bb", []),
+            Block("t", "cc", ["dd", "bb"]),
+            Block("t", "dd", []),
+            Block("t", "ee", []),
+            Block("t", "main", ["aa", "bb", "cc"]),
+        ]
+        expected_order = ["ee", "aa", "bb", "dd", "cc", "main"]
+
+        r_blocks = Collector._setup_blocks_order(blocks)
+
+        result = [b.block_name for b in r_blocks]
+        self.assertEqual(expected_order, result)
+
+    def test_entry_point_exists(self):
+        blocks = [
+            Block("t", "aa", ["ee"]),
+            Block("t", "bb", []),
+            Block("t", "cc", ["dd", "bb"]),
+            Block("t", "dd", []),
+            Block("t", "ee", []),
+        ]
+        with self.assertRaises(ValueError):
+            Collector._setup_blocks_order(blocks)
+
+    def test_cycle(self):
+        blocks = [
+            Block("t", "aa", ["ee"]),
+            Block("t", "bb", ["cc"]),
+            Block("t", "cc", ["dd", "bb"]),
+            Block("t", "dd", []),
+            Block("t", "ee", []),
+            Block("t", "main", ["aa", "bb", "cc"]),
+        ]
+        with self.assertRaises(ValueError):
+            Collector._setup_blocks_order(blocks)
+
+    def test_not_part_of_tree(self):
+        blocks = [
+            Block("t", "aa", ["e1111111"]),
+            Block("t", "bb", []),
+            Block("t", "cc", ["dd", "bb"]),
+            Block("t", "dd", []),
+            Block("t", "ee", []),
+            Block("t", "main", ["aa", "bb", "cc"]),
+        ]
+        with self.assertRaises(ValueError):
+            Collector._setup_blocks_order(blocks)
+
+
+
+class SetupBlockTest(TestCase):
+    def test_is_not_directory(self):
+        template_dir = Mock()
+        template_dir.is_dir.return_value = False
+
+        with self.assertRaises(ValueError):
+            Collector._setup_blocks('block_list', template_dir,'template_name')
+
+    def test_normal_setup(self):
+        template_dir = MagicMock()
+        template_dir.is_dir.return_value = True
+
+        pb1 = Mock(stem='main')
+        pb2 = Mock(stem='a_block')
+        template_dir.rglob.return_value = [pb2,pb1]
+        b_path = template_dir.__truediv__.return_value.__truediv__.return_value
+        b1 = Mock(block_name='main')
+        b2 = Mock(block_name='a_block')
+        
+        Collector._setup_blocks([b2,b1],template_dir,'template_name')
+
+        
+        b1.setup.assert_called_once_with(b_path)
+        b2.setup.assert_called_once_with(pb2)
+
+
+    def test_block_not_found(self):
+        template_dir = MagicMock()
+        template_dir.is_dir.return_value = True
+
+        pb1 = Mock(stem='main')
+        pb2 = Mock(stem='b_block')
+        template_dir.rglob.return_value = [pb2,pb1]
+        b_path = template_dir.__truediv__.return_value.__truediv__.return_value
+        b1 = Mock(block_name='main')
+        b2 = Mock(block_name='a_block')
+        
+        with self.assertRaises(ValueError):
+            Collector._setup_blocks([b2,b1],template_dir,'template_name')
+
+        
+
+
+
 
 
