@@ -1,5 +1,5 @@
 from unittest import TestCase
-from unittest.mock import patch, Mock
+from unittest.mock import patch, Mock, MagicMock
 from sitegen.seo.seo_scanner import PageScanner, make_scan
 
 PATH = 'sitegen.seo.seo_scanner'
@@ -32,9 +32,12 @@ class PageScannerTest(TestCase):
         f1.is_file.return_value = False
         f2 = Mock()
         f2.is_file.return_value = True
+        f3 = MagicMock()
+        f3.__str__.return_value = 'f3'
+        f3.is_file.return_value = True
         root_dir = Mock()
-        root_dir.rglob.return_value = [f1,f2]
-        sconfig = Mock(sites_directory=root_dir)
+        root_dir.rglob.return_value = [f1,f2, f3]
+        sconfig = Mock(sites_directory=root_dir, seo_scanner_exclude=['f3'])
         page_scanner =  PageScanner(sconfig=sconfig,rules=[rule])
 
         page_scanner.verify()

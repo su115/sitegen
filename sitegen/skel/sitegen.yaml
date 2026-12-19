@@ -6,7 +6,7 @@ jinja2_strict: True
 minify: False
 auto_comments: True
 json_schema_disable: True
-
+seo_scanner_exclude: []
 
 
 

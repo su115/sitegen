@@ -13,6 +13,7 @@
     "json_schema_disable": {"type": "boolean"},
     "source_dir": {"type": "string"},
     "site_url": {"type": "string","format": "uri"},
+    "seo_scanner_exclude": {"type": "array", "items": {"type": "string"}},
     "data_config": {
       "type": "array",
       "items": {
