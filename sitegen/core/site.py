@@ -66,7 +66,6 @@ class Block:
         parent_dir = template_j2_path.parent
         self.css_path = parent_dir / (self.block_name + ".css")
         self.js_path = parent_dir / (self.block_name + ".js")
-        self.example_json_path = parent_dir / (self.block_name + ".example.json")
 
     def strip_assets(self) -> None:
         self._strip_assets = True
@@ -81,9 +80,6 @@ class Block:
             # File not exists and its ok
             return ""
         return spath.read_text()
-
-    def content_example_json(self) -> str:
-        return self._get_content(self.example_json_path, True, False)
 
     def content_j2(self) -> str:
         return self._get_content(self.template_j2_path, True, False)

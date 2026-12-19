@@ -17,14 +17,11 @@ class BlockSetupTest(TestCase):
         self.assertEqual(Path('template_test_dir/test_block.j2'),b.template_j2_path) 
         self.assertEqual(Path('template_test_dir/test_block.css'),b.css_path) 
         self.assertEqual(Path('template_test_dir/test_block.js'),b.js_path) 
-        self.assertEqual(Path('template_test_dir/test_block.example.json'),b.example_json_path) 
        
 
 TEST_CASES = [
 ('j2_ok', 'content_j2', 'some data',False,True,False),
 ('j2_err', 'content_j2', 'some data',False,False,True),
-('json_ok', 'content_example_json', 'some data',False,True,False),
-('json_err', 'content_example_json', 'some data',False,False,True),
 
 ('js_f_exists', 'content_js', 'some data',False,True,False),
 ('js_f_not_exists', 'content_js', '',False,False,False),
