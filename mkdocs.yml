@@ -1,0 +1,17 @@
+
+site_name: Sitegen Documentation
+site_description: Documentation for Sitegen static site generator
+site_url: https://su115.github.io/sitegen/
+
+repo_url: https://github.com/su115/sitegen
+repo_name: su115/sitegen
+
+theme:
+  name: readthedocs
+
+nav:
+  - Home: index.md
+  - Get Started: get_started.md
+  - Architecture: architecture.md
+  - Template System: template-system.md
+
