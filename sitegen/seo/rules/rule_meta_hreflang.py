@@ -19,8 +19,8 @@ DOC_DICT: dict[str, tuple[SEVERITY, str]] = {
     "HREFLANG-06": ("ERROR", "Invalid hreflang language tag."),
     "HREFLANG-07": ("ERROR", "Missing or empty href attribute."),
     "HREFLANG-08": ("ERROR", "Invalid hreflang URL."),
-    "HREFLANG-09": ("WARNING", "Hreflang URL points to an external domain."),
-    "HREFLANG-10": ("ERROR", "Invalid local file path for URL"),
+    "HREFLANG-09": ("WARNING", "URL hreflang points to an external domain."),
+    "HREFLANG-10": ("ERROR", "Invalid local file path for URL."),
     "HREFLANG-11": ("ERROR", "Referenced HTML file does not exist."),
 }
 
@@ -89,7 +89,7 @@ class RuleMetaHreflang(BaseRule):
             return _create_result(rule_code="HREFLANG-10", tag=tag, v_msg=v_msg)
 
         if not self._file_exists(file_path):
-            v_msg = f"URL: {href!r} -> Path: {file_path!s} not found!"
+            v_msg = f"URL: {href!r} -> path: {file_path!s} not found!"
             return _create_result(rule_code="HREFLANG-11", tag=tag, v_msg=v_msg)
 
         return None
@@ -112,7 +112,7 @@ class RuleMetaHreflang(BaseRule):
     def _is_valid_hreflang(hreflang: str) -> bool:
         if hreflang.lower() == "x-default":
             return True
-        # False for not valid BCP47 input
+        # False for invalid BCP 47 input
         return langcodes.tag_is_valid(hreflang)
 
     def _is_external_domain(self, href: str, site_url: str) -> bool:

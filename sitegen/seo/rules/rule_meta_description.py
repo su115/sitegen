@@ -15,8 +15,8 @@ DOC_DICT: dict[str, tuple[SEVERITY, str]] = {
     "META-DESC-04": ("WARNING", "Suspicious characters."),
     "META-DESC-05": ("WARNING", "Leading or trailing whitespace."),
     "META-DESC-06": ("WARNING", "Multiple consecutive whitespace characters."),
-    "META-DESC-07": ("WARNING", "Title is too short."),
-    "META-DESC-08": ("WARNING", "Title is too long."),
+    "META-DESC-07": ("WARNING", "Description is too short."),
+    "META-DESC-08": ("WARNING", "Description is too long."),
 }
 
 
@@ -83,11 +83,11 @@ class RuleMetaDescription(BaseRule):
             return _create_result(rule_code="META-DESC-06", tag=tag)
 
         if len(clean_txt) < self.MIN_LENGTH:
-            v_msg = f"Description is too short {len(clean_txt)} chars), minimum recommended: {self.MIN_LENGTH}"
+            v_msg = f"Description is too short {len(clean_txt)} chars, minimum recommended: {self.MIN_LENGTH}"
             return _create_result(rule_code="META-DESC-07", tag=tag, v_msg=v_msg)
 
         if len(clean_txt) > self.MAX_LENGTH:
-            v_msg = f"Description is too long {len(clean_txt)} chars, maximum recommended:  {self.MAX_LENGTH}"
+            v_msg = f"Description is too long {len(clean_txt)} chars, maximum recommended: {self.MAX_LENGTH}"
             return _create_result(rule_code="META-DESC-08", tag=tag, v_msg=v_msg)
 
         return None

@@ -20,7 +20,7 @@ class Collector:
     def load_structure(cls, template_dir: Path, template_name: str) -> list[dict[str, str]]:
         structure_file = template_dir / template_name / "structure.json"
         if not structure_file.exists():
-            raise ValueError(f"File not found {str(structure_file)!r}")
+            raise ValueError(f"File not found: {str(structure_file)!r}")
         raw_data = structure_file.read_text(encoding="utf-8")
         result: list[dict[str, Any]] = json.loads(raw_data)
         return result
@@ -41,7 +41,7 @@ class Collector:
     @classmethod
     def _setup_blocks(cls, block_list: list[Block], template_dir: Path, template_name: str) -> None:
         if not template_dir.is_dir():
-            msg = f"{template_dir!s} is not directory!"
+            msg = f"{template_dir!s} is not a directory!"
             raise ValueError(msg)
 
         for block in block_list:
@@ -54,7 +54,7 @@ class Collector:
                     b_path = template_dir / template_name / (ENTRY_POINT + ".j2")
                     block.setup(b_path)
                 else:
-                    msg = f"Block: {block.block_name} files not found!"
+                    msg = f"File(s) for block {block.block_name} not found!"
                     raise ValueError(msg)
 
     @classmethod
@@ -90,26 +90,26 @@ class Collector:
     @classmethod
     def _setup_blocks_order(cls, all_blocks: list[Block]) -> list[Block]:
         if not all_blocks:
-            msg = "No block found!"
+            msg = "No blocks found!"
             raise ValueError(msg)
         cls._check_block_names(all_blocks)
-        return cls._sort_order_by_dependecies(ENTRY_POINT, all_blocks)
+        return cls._sort_order_by_dependencies(ENTRY_POINT, all_blocks)
 
     @classmethod
     def _check_block_names(cls, blocks: list[Block]) -> None:
         names = {}
         for block in blocks:
             if block.block_name in names:
-                msg = f"Found duplication {block.block_name}"
+                msg = f"Found duplicate block: {block.block_name}"
                 raise ValueError(msg)
 
             names[block.block_name] = block
         if ENTRY_POINT not in names:
-            msg = f"Not found entrypoint {ENTRY_POINT!r}!"
+            msg = f"Entrypoint {ENTRY_POINT!r} not found!"
             raise ValueError(msg)
 
     @classmethod
-    def _sort_order_by_dependecies(cls, root_name: str, blocks: list[Block]) -> list[Block]:
+    def _sort_order_by_dependencies(cls, root_name: str, blocks: list[Block]) -> list[Block]:
         graph = {b.block_name: b.inline_blocks for b in blocks}
         temp = set()
         visited = set()
@@ -123,7 +123,7 @@ class Collector:
             temp.add(node)
             for dep in graph.get(node, []):
                 if dep not in graph:
-                    raise ValueError(f"Dependecy {dep} is not part of dependecy tree!")
+                    raise ValueError(f"Dependency {dep} is not part of the dependency tree!")
                 dfs(node=dep)
             temp.remove(node)
             result.append(node)

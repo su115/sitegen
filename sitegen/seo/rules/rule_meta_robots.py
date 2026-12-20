@@ -12,7 +12,7 @@ DOC_DICT: dict[str, tuple[SEVERITY, str]] = {
     "META-ROBOTS-01": ("CRITICAL", "Missing meta robots element."),
     "META-ROBOTS-02": ("ERROR", "Multiple meta robots elements."),
     "META-ROBOTS-03": ("ERROR", "Missing or empty content attribute."),
-    "META-ROBOTS-04": ("ERROR", "Invalid content attribute found."),
+    "META-ROBOTS-04": ("ERROR", "Invalid content directives found."),
     "META-ROBOTS-05": ("WARNING", "noindex directive."),
     "META-ROBOTS-06": ("WARNING", "nofollow directive."),
     "META-ROBOTS-07": ("WARNING", "none directive."),

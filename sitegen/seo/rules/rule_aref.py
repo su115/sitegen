@@ -18,8 +18,8 @@ AREF: dict[str, tuple[SEVERITY, str]] = {
     "AREF-06": ("CRITICAL", "Local linked file does not exist."),
     "AREF-07": ("ERROR", "Invalid rel value."),
     "AREF-08": ("ERROR", "Duplicate rel values."),
-    "AREF-09": ("ERROR", 'All external domain should have target="_blank"'),
-    "AREF-10": ("ERROR", 'External target="_blank" without noopener noreferrer.'),
+    "AREF-09": ("ERROR", 'All external domains should have target="_blank"'),
+    "AREF-10": ("ERROR", 'External target="_blank" without noopener/noreferrer.'),
     "AREF-11": ("ERROR", "More than one img element inside a link."),
 }
 
@@ -62,7 +62,7 @@ class RuleAref(BaseRule):
             return _create_result("AREF-02", tag=tag)
 
         if not self._is_valid_url(href):
-            v_msg = f"{href!r} is invalid URL!"
+            v_msg = f"{href!r} is an invalid URL!"
             return _create_result("AREF-03", tag=tag, v_msg=v_msg)
 
         if not self._has_anchor_text(tag):
@@ -74,17 +74,17 @@ class RuleAref(BaseRule):
                 return r
 
         if tag.has_attr("rel"):
-            rel_value = tag.get("rel")
+            rel_values = tag.get("rel")
             if not self._is_valid_rel(tag):
-                v_msg = f"Invalid rel value: {rel_value}."
+                v_msg = f"Invalid rel value: {rel_values}."
                 return _create_result("AREF-07", tag=tag, v_msg=v_msg)
 
             if self._has_duplicate_rel(tag):
-                v_msg = f"Duplicate rel values: {rel_value}"
+                v_msg = f"Duplicate rel values: {rel_values}"
                 return _create_result("AREF-08", tag=tag, v_msg=v_msg)
 
         if self._is_external_domain(href, pcon.site_url):
-            r = self._verify_extrenal_domain(pcon, tag)
+            r = self._verify_external_domain(pcon, tag)
             if r:
                 return r
 
@@ -107,7 +107,7 @@ class RuleAref(BaseRule):
             return _create_result("AREF-06", tag=tag, v_msg=v_msg)
         return None
 
-    def _verify_extrenal_domain(self, pcon: PageContext, tag: Tag) -> None | Result:
+    def _verify_external_domain(self, pcon: PageContext, tag: Tag) -> None | Result:
         if not self._has_target(tag):
             return _create_result("AREF-09", tag=tag)
 
@@ -116,8 +116,8 @@ class RuleAref(BaseRule):
         return None
 
     def _has_noopener(self, a_tag: Tag) -> bool:
-        rels = self._get_rel_values(a_tag)
-        return "noopener" in rels and "noreferrer" in rels
+        rel_values = self._get_rel_values(a_tag)
+        return "noopener" in rel_values and "noreferrer" in rel_values
 
     def _has_target(self, a_tag: Tag) -> bool:
         if a_tag.has_attr("target"):
@@ -158,7 +158,7 @@ class RuleAref(BaseRule):
         if isinstance(rel, list):
             rel_values = rel
         else:  # pragma: no cover
-            msg = 'Imposible case! <a rel=".."> is not list!'
+            msg = 'Impossible case! <a rel="..."> is not a list!'
             raise TypeError(msg)
 
         for value in rel_values:
@@ -174,7 +174,7 @@ class RuleAref(BaseRule):
         if isinstance(rel, list):
             return [str(value).lower() for value in rel]
         else:  # pragma: no cover
-            msg = 'Imposible case! <a rel=".."> is not list!'
+            msg = 'Impossible case! <a rel="..."> is not a list!'
             raise TypeError(msg)
         return []
 
@@ -186,7 +186,7 @@ class RuleAref(BaseRule):
         parsed = urlsplit(href)
 
         if parsed.hostname is None:
-            # Dont have hostname -> 100% local
+            # Doesn't have a hostname -> local
             return False
 
         site_domain = urlsplit(site_url)

@@ -96,36 +96,36 @@ class Config:
 
     def _check_data_config(self, data_config: list[dict[str, str]]) -> None:
         exists = []
-        for d_dict in data_config:
-            item = (d_dict["prefix"].rstrip("/"), d_dict["site_name"].lstrip("/"))
+        for config_item in data_config:
+            item = (config_item["prefix"].rstrip("/"), config_item["site_name"].lstrip("/"))
             if item not in exists:
                 exists.append(item)
             else:
-                msg = "Pair: site_name: {item[1]} and prefix: {item[0]} should be uniq!"
+                msg = f"Pair site_name={item[1]} and prefix={item[0]} must be unique!"
                 raise ValueError(msg)
 
     def get_data_config_value(self, key: str, site_name: str, prefix: str) -> str:
-        for d_dict in self._data_config:
-            if site_name.lstrip("/") == d_dict["site_name"].lstrip("/") and prefix.rstrip("/") == d_dict["prefix"].rstrip("/"):
-                if key in d_dict:
-                    return d_dict[key]
-                msg = f"Key {key} not found in {d_dict}."
+        for config_item in self._data_config:
+            if site_name.lstrip("/") == config_item["site_name"].lstrip("/") and prefix.rstrip("/") == config_item["prefix"].rstrip("/"):
+                if key in config_item:
+                    return config_item[key]
+                msg = f"Key {key} not found in {config_item}."
                 raise KeyError(msg)
-        msg = f"Pair: site_name: {site_name} and prefix: {prefix} not found!"
+        msg = f"Pair site_name={site_name} and prefix={prefix} not found!"
         raise ValueError(msg)
 
     def init(self) -> None:
         if not self.config_path.is_file():
-            print(f"Config file not found {self.config_file}!")
+            print(f"Config {self.config_file} not found!")
             shutil.copy(BASE_PATH / "skel/sitegen.yaml", self.config_file)
-            print("Config file was generated!")
+            print(f"Generated: {self.config_path!s} [OK]")
 
         self.load_config()
         self._create_directories()
 
     def _create_directories(self) -> None:
         if self.template_directory.exists() or self.sites_directory.exists():
-            msg = f"""Please cleanup environment!
+            msg = f"""Please clean up the environment!
 {str(self.template_directory)!r} or {str(self.sites_directory)!r} exists!
 """
             raise ValueError(msg)

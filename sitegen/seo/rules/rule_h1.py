@@ -73,11 +73,11 @@ class RuleH1(BaseRule):
             return _create_result(rule_code="H1-06", tag=tag)
 
         if len(clean_txt) < self.MIN_LENGTH:
-            v_msg = f"H1 is too short {len(clean_txt)} chars), minimum recommended: {self.MIN_LENGTH}"
+            v_msg = f"H1 is too short ({len(clean_txt)} chars), minimum recommended: {self.MIN_LENGTH}"
             return _create_result(rule_code="H1-07", tag=tag, v_msg=v_msg)
 
         if len(clean_txt) > self.MAX_LENGTH:
-            v_msg = f"H1 is too long {len(clean_txt)} chars, maximum recommended:  {self.MAX_LENGTH}"
+            v_msg = f"H1 is too long {len(clean_txt)} chars, maximum recommended: {self.MAX_LENGTH}"
             return _create_result(rule_code="H1-08", tag=tag, v_msg=v_msg)
 
         return None

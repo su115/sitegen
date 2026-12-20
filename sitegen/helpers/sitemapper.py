@@ -15,8 +15,8 @@ class SiteMapper:
         return self
 
     def _parse_data_config(self, data_config: list[dict[str, str]]) -> None:
-        for d_dict in data_config:
-            url = self._build_url(prefix=d_dict["prefix"], template_name=d_dict["template_name"], lang=d_dict["lang"])
+        for config_item in data_config:
+            url = self._build_url(prefix=config_item["prefix"], template_name=config_item["template_name"], lang=config_item["lang"])
             self._add_url(url)
             print(f"Found: {url}")
 
@@ -43,13 +43,13 @@ class SiteMapper:
         print(f"Generated: {sitemap!s} [OK]")
 
     def get_robots(self) -> str:
-        site_map_url = self.config.site_url.rstrip("/") + "/sitemap.xml"
+        sitemap_url = self.config.site_url.rstrip("/") + "/sitemap.xml"
         return f"""
 User-agent: *
 Disallow: /$
 Allow: /
 
-Sitemap: {site_map_url}
+Sitemap: {sitemap_url}
 """
 
     def write_robots(self) -> None:

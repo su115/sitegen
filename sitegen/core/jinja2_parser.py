@@ -59,11 +59,11 @@ class Jinja2Parser:
         return data
 
     def _split_content(self, block_name: str, data: str) -> dict[str, str]:
-        splited_data = data.split("<!-- SPLIT -->")
-        if len(splited_data) == 1:
+        parts = data.split("<!-- SPLIT -->")
+        if len(parts) == 1:
             return {block_name: self._comment_result(block_name, data)}
         result = {}
-        for number, part in enumerate(splited_data):
+        for number, part in enumerate(parts):
             new_block_name = f"{block_name}_part{number + 1}"
             result[new_block_name] = self._comment_result(new_block_name, part)
         return result
