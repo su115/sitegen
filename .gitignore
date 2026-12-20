@@ -12,7 +12,7 @@ htmlcov/
 python_environment/
 dist/
 sites/
-
+site/
 
 sources
 **/*.old
