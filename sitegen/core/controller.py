@@ -11,6 +11,7 @@ from sitegen.core.config import Config
 from sitegen.core.jinja2_parser import Jinja2Parser
 from sitegen.core.site import Block, Content
 from sitegen.core.validate_json import SchemaValidator
+from sitegen.helpers.safe_path import SafePath
 from sitegen.helpers.sitemapper import SiteMapper
 
 
@@ -38,8 +39,9 @@ class Controller:
 
     def _create_asset_file(self, rel_path: Path, content: str) -> str:
         asset_file = self.c.sites_directory / str(rel_path).lstrip("/")
-        asset_file.parent.mkdir(parents=True, exist_ok=True)
-        asset_file.write_text(content, encoding="utf-8")
+        safe_asset_file = SafePath(str(asset_file))
+
+        safe_asset_file.write_text_if_changed(content, encoding="utf-8")
         self.build_artifacts.append(asset_file)
         return str(rel_path)
 
@@ -88,7 +90,8 @@ class Controller:
 
     def _write_template_content(self, site_name: str, file_content: str, prefix: str = "") -> None:
         site_file = self.c.sites_directory / prefix.lstrip("/") / site_name
-        site_file.parent.mkdir(parents=True, exist_ok=True)
+        safe_site_file = SafePath(str(site_file))
+
         if self.c.minify:
             file_content = minify_html.minify(
                 file_content,
@@ -96,7 +99,7 @@ class Controller:
                 minify_js=self.c.minify,
                 remove_processing_instructions=True,
             )
-        site_file.write_text(file_content)
+        safe_site_file.write_text_if_changed(file_content)
         self.build_artifacts.append(site_file)
         print(f"Generated: {site_file!s} [OK]")
 

@@ -52,18 +52,19 @@ class ControllerTest(TestCase):
         self.assertTrue(hasattr(r,'fire'))
         self.assertEqual('house',r.fire)
        
-
-    def test__create_asset_file(self):
+    @patch(PATH+'.SafePath',autospec=True)
+    def test__create_asset_file(self, mock_safepath):
         asset_file = MagicMock()
         self.cfg.sites_directory = MagicMock()
         self.cfg.sites_directory.__truediv__.return_value = asset_file
+        safe_asset_file = mock_safepath.return_value
 
         r = self.c._create_asset_file('rel_path','content')
 
         self.assertEqual('rel_path', r)
         self.assertEqual([asset_file],self.c.build_artifacts)
-        asset_file.parent.mkdir.assert_called_once_with(parents=True, exist_ok=True)
-        asset_file.write_text.assert_called_once_with('content', encoding="utf-8")
+        mock_safepath.assert_called_once_with(asset_file.__str__.return_value)
+        safe_asset_file.write_text_if_changed.assert_called_once_with('content', encoding="utf-8")
 
     @patch(PATH+'.Controller._create_asset_file',autospec=True)
     def test__create_asset_links(self, mock_c):
@@ -160,10 +161,11 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
         mock_j.return_value.parse_block.assert_called_once_with(block='block_1',inline_blocks={'main':'data3221','some':'data'})
 
 
-
+    @patch(PATH+'.SafePath',autospec=True)
     @patch(PATH+'.minify_html.minify',autospec=True)
-    def test__write_template_content(self, mock_m):
+    def test__write_template_content(self, mock_m,mock_safepath):
         self.cfg.sites_directory = MagicMock()
+        safe_site_file = mock_safepath.return_value
         
         site_file = self.cfg.sites_directory.__truediv__.return_value.__truediv__.return_value
 
@@ -171,23 +173,26 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
         self.c._write_template_content('site_name','file_content', prefix='/prefix')
 
         self.assertEqual([site_file],self.c.build_artifacts)
-        site_file.write_text.assert_called_once_with(mock_m.return_value)
-        site_file.parent.mkdir.assert_called_once_with(parents=True, exist_ok=True)
+        mock_safepath.assert_called_once_with(site_file.__str__.return_value)
+        safe_site_file.write_text_if_changed.assert_called_once_with(mock_m.return_value)
         mock_m.assert_called_once_with('file_content',minify_css='minify',minify_js='minify',remove_processing_instructions=True)
 
+    @patch(PATH+'.SafePath',autospec=True)
     @patch(PATH+'.minify_html.minify',autospec=True)
-    def test__write_template_content_without_minify(self, mock_m):
+    def test__write_template_content_without_minify(self, mock_m, mock_safepath):
         self.cfg.sites_directory = MagicMock()
         self.cfg.minify = False 
         site_file = self.cfg.sites_directory.__truediv__.return_value.__truediv__.return_value
+        safe_site_file = mock_safepath.return_value
 
         
         self.c._write_template_content('site_name','file_content', prefix='/prefix')
 
         self.assertEqual([site_file],self.c.build_artifacts)
-        site_file.write_text.assert_called_once_with('file_content')
-        site_file.parent.mkdir.assert_called_once_with(parents=True, exist_ok=True)
+        mock_safepath.assert_called_once_with(site_file.__str__.return_value)
+        safe_site_file.write_text_if_changed.assert_called_once_with('file_content')
         mock_m.assert_not_called()
+        
 
 
     def test__get_template_dir(self):
