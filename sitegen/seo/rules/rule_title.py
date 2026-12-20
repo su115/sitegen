@@ -57,27 +57,27 @@ class RuleTitle(BaseRule):
         return []
 
     def verify_tag(self, pcon: PageContext, tag: Tag) -> None | Result:
-        txt, clean_txt = self._get_text(tag)
+        raw_text, clean_txt = self._get_text(tag)
         if not clean_txt:
             return _create_result(rule_code="TITLE-03", tag=tag)
 
-        suspicious_chars = self._find_suspicious_chars(txt)
+        suspicious_chars = self._find_suspicious_chars(raw_text)
         if suspicious_chars:
             v_msg = f"Suspicious characters found: {suspicious_chars}"
             return _create_result(rule_code="TITLE-04", tag=tag, v_msg=v_msg)
 
-        if txt[0].isspace() or txt[-1].isspace():
+        if raw_text[0].isspace() or raw_text[-1].isspace():
             return _create_result(rule_code="TITLE-05", tag=tag)
 
-        if self._is_multiple_whitespaces(txt):
+        if self._is_multiple_whitespaces(raw_text):
             return _create_result(rule_code="TITLE-06", tag=tag)
 
         if len(clean_txt) < self.MIN_LENGTH:
-            v_msg = f"TITLE is too short {len(clean_txt)} chars), minimum recommended: {self.MIN_LENGTH}"
+            v_msg = f"Title is too short {len(clean_txt)} chars, minimum recommended: {self.MIN_LENGTH}"
             return _create_result(rule_code="TITLE-07", tag=tag, v_msg=v_msg)
 
         if len(clean_txt) > self.MAX_LENGTH:
-            v_msg = f"TITLE is too long {len(clean_txt)} chars, maximum recommended:  {self.MAX_LENGTH}"
+            v_msg = f"Title is too long {len(clean_txt)} chars, maximum recommended: {self.MAX_LENGTH}"
             return _create_result(rule_code="TITLE-08", tag=tag, v_msg=v_msg)
 
         return None

@@ -30,14 +30,14 @@ def complete_site_names(incomplete: str) -> list[str]:
     return [t for t in cont.site_names if t.startswith(incomplete)]
 
 
-@app.command(help="List available sites")
+@app.command(help="List available sites.")
 def site_names() -> None:  # pragma: no cover
     cont = config.load_config()
     for item in cont.site_names:
         print(item)
 
 
-@app.command(help="Validate all blocks and build final static HTML site")
+@app.command(help="Validate all blocks and build final static HTML site.")
 def build(
     site_name: str = typer.Option(..., "--site", autocompletion=complete_site_names),
     data: str = typer.Option(..., "--data", help="Path to content data file or directory"),
@@ -55,19 +55,19 @@ def init() -> None:
     Controller(config).initialize_skeleton()
 
 
-@app.command(help=("Regenerate all sites +sitemap.xml +robots.txt"))
+@app.command(help=("Regenerate all sites, sitemap.xml, and robots.txt."))
 def regenerate() -> None:
-    print("Regeneration...")
+    print("Regenerating...")
     Controller(config).load_config().regenerate()
 
 
-@app.command(help=("Get all filles size."))
+@app.command(help=("Get size of files."))
 def size() -> None:
     sites_dir = config.load_config().sites_directory
     filesize(sites_dir)
 
 
-@app.command(help="Convert images to WebP format")
+@app.command(help="Convert images to WebP format.")
 def convert(
     directory: Annotated[
         Path,

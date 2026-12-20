@@ -11,7 +11,7 @@ DOC_DICT: dict[str, tuple[SEVERITY, str]] = {
     "VIEWPORT-01": ("CRITICAL", "Missing meta viewport element."),
     "VIEWPORT-02": ("ERROR", "Multiple meta viewport elements."),
     "VIEWPORT-03": ("ERROR", "Missing or empty content attribute."),
-    "VIEWPORT-04": ("ERROR", "Invalid content attribute."),
+    "VIEWPORT-04": ("ERROR", "Invalid content directives."),
     "VIEWPORT-05": ("WARNING", "Missing width=device-width directive."),
     "VIEWPORT-06": ("WARNING", "Missing initial-scale=1 directive."),
 }
@@ -64,7 +64,7 @@ class RuleMetaViewport(BaseRule):
         directives = self._get_directives(content)
         invalid_directives = self._get_invalid_directives(directives)
         if invalid_directives:
-            v_msg = f"Invalid content attribute found {invalid_directives}."
+            v_msg = f"Invalid content directives found {invalid_directives}."
             return _create_result(rule_code="VIEWPORT-04", v_msg=v_msg, tag=tag)
         if not self._has_directive(directives, "width", "device-width"):
             return _create_result(rule_code="VIEWPORT-05", tag=tag)

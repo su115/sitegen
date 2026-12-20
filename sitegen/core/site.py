@@ -77,7 +77,7 @@ class Block:
             if should_exists:
                 msg = f"File not found {spath!s}!"
                 raise ValueError(msg)
-            # File not exists and its ok
+            # File does not exist, and that's okay
             return ""
         return spath.read_text()
 

@@ -18,7 +18,7 @@ class DFS:
 
     def _check_value(self) -> None:
         if not self.target_path:
-            raise ValueError("Target path cant be empty!")
+            raise ValueError("Target path cannot be empty!")
 
     def _walk(self, data: Any, current_path: list[str | int]) -> int:
         if self.found:

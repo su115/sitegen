@@ -4,10 +4,10 @@
     "title_data": {
       "type": "string"
     },
-    "foter_data": {
+    "footer_data": {
       "type": "string"
     }
   },
-  "required": ["foter_data","title_data"],
+  "required": ["footer_data","title_data"],
   "additionalProperties": false
 }

@@ -77,7 +77,7 @@ class RuleImage(BaseRule):
 
         ext = str(file_path).rsplit(".", 1)[-1]
         if ext in ("png", "jpg", "jpeg"):
-            v_msg = "Consider converting image to WEBP or SVG format."
+            v_msg = "Consider converting the image to WebP or SVG format."
             return _create_result(rule_code="IMAGE-12", tag=tag, v_msg=v_msg)
 
         if self._is_external_domain(src, pcon.site_url):
@@ -89,7 +89,7 @@ class RuleImage(BaseRule):
     def verify_all_tags(self, pcon: PageContext, tags: list[Tag]) -> list[Result]:
         duplicated_alt = self._has_duplicate_alt_for_different_images(tags)
         if duplicated_alt:
-            v_msg = f"Duplicated: {duplicated_alt!r}"
+            v_msg = f"Duplicate: {duplicated_alt!r}"
             rule_code = "IMAGE-14"
             r = SimpleResult(rule_code=rule_code, severity=IMAGE[rule_code][0], msg=IMAGE[rule_code][1], v_msg=v_msg)
             return [r]

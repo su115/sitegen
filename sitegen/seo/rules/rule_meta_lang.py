@@ -24,9 +24,9 @@ def _create_simple_result(rule_code: str, v_msg: str = "") -> list[Result]:
 
 class RuleMetaLang(BaseRule):
     def get_items(self, soup: BeautifulSoup) -> list[Tag]:
-        ress = soup.find("html")
-        if ress:
-            return [ress]
+        html_tag = soup.find("html")
+        if html_tag:
+            return [html_tag]
         return []
 
     def verify_all_tags(self, pcon: PageContext, tags: list[Tag]) -> list[Result]:

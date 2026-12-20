@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="robots" content="index, follow" />
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#09090b">
-  <meta name="description" content="Sitegen - deterministic, block-based static site generation framework for AI-assisted website creation."/>
+  <meta name="description" content="A deterministic, block-based static site generation framework for AI-assisted website creation."/>
   <link rel="canonical" href="http://example.com/sites/example_en.html">
   <link rel="alternate" hreflang="en" href="http://example.com/sites/example_en.html" />
   <link rel="alternate" hreflang="x-default" href="http://example.com/sites/example_en.html" />
   <title>{{ c_data.title_data }}</title>
-  {{ inline_blocks.css_link | safe |indent}}
-  {{ inline_blocks.js_link | safe |indent}}
+  {{ inline_blocks.css_link | safe |indent }}
+  {{ inline_blocks.js_link | safe |indent }}
 </head>
 
 <body>
@@ -28,6 +28,6 @@
     Powered by <strong>Sitegen</strong> ·
     <span id="year"></span>
     <br>
-      {{ c_data.foter_data }}
+      {{ c_data.footer_data }}
   </footer>
 </body>
