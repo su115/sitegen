@@ -175,7 +175,7 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
         self.assertEqual([site_file],self.c.build_artifacts)
         mock_safepath.assert_called_once_with(site_file.__str__.return_value)
         safe_site_file.write_text_if_changed.assert_called_once_with(mock_m.return_value)
-        mock_m.assert_called_once_with('file_content',minify_css='minify',minify_js='minify',remove_processing_instructions=True)
+        mock_m.assert_called_once_with('file_content',remove_comments=True, remove_empty_space=True)
 
     @patch(PATH+'.SafePath',autospec=True)
     @patch(PATH+'.minify_html.minify',autospec=True)

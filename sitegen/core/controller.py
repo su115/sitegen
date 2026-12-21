@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-import minify_html
+import htmlmin as minify_html
 
 from sitegen.core.collector import ENTRY_POINT, Collector
 from sitegen.core.config import Config
@@ -93,12 +93,7 @@ class Controller:
         safe_site_file = SafePath(str(site_file))
 
         if self.c.minify:
-            file_content = minify_html.minify(
-                file_content,
-                minify_css=self.c.minify,
-                minify_js=self.c.minify,
-                remove_processing_instructions=True,
-            )
+            file_content = minify_html.minify(file_content, remove_comments=True, remove_empty_space=True)
         safe_site_file.write_text_if_changed(file_content)
         self.build_artifacts.append(site_file)
         print(f"Generated: {site_file!s} [OK]")
