@@ -12,25 +12,25 @@ class SiteMapperTest(TestCase):
         self.config.sites_directory = MagicMock()
         self.s = SiteMapper()
         self.config.data_config = [
-{"template_name": "temp1","lang": "en","prefix": "/sites/"},
-{"template_name": "temp1","lang": "ua","prefix": "/sites/"},
-{"template_name": "temp2","lang": "en","prefix": "/slides/"},
-{"template_name": "temp2","lang": "ua","prefix": "/slides/"},
+{"site_name": "temp1.html","prefix": "/sites/"},
+{"site_name": "temp2.html","prefix": "/sites/"},
+{"site_name": "temp3.html","prefix": "/slides/"},
+{"site_name": "temp4.html","prefix": "/slides/"},
 ]
     def test_xml(self):
         expected = '''<?xml version='1.0' encoding='utf-8'?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>http://test.me/sites/temp1_en.html</loc>
+    <loc>http://test.me/sites/temp1.html</loc>
   </url>
   <url>
-    <loc>http://test.me/sites/temp1_ua.html</loc>
+    <loc>http://test.me/sites/temp2.html</loc>
   </url>
   <url>
-    <loc>http://test.me/slides/temp2_en.html</loc>
+    <loc>http://test.me/slides/temp3.html</loc>
   </url>
   <url>
-    <loc>http://test.me/slides/temp2_ua.html</loc>
+    <loc>http://test.me/slides/temp4.html</loc>
   </url>
 </urlset>'''
         r = self.s.setup(self.config).get_sitemap()

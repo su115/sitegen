@@ -16,15 +16,14 @@ class SiteMapper:
 
     def _parse_data_config(self, data_config: list[dict[str, str]]) -> None:
         for config_item in data_config:
-            url = self._build_url(prefix=config_item["prefix"], template_name=config_item["template_name"], lang=config_item["lang"])
+            url = self._build_url(prefix=config_item["prefix"], site_name=config_item["site_name"])
             self._add_url(url)
             print(f"Found: {url}")
 
-    def _build_url(self, template_name: str, lang: str, prefix: str) -> str:
+    def _build_url(self, site_name: str, prefix: str) -> str:
         base = self.config.site_url.rstrip("/") + "/"
         clean_prefix = prefix.strip("/")
-        filename = f"{template_name}_{lang}.html"
-        path = f"{clean_prefix}/{filename}" if clean_prefix else filename
+        path = f"{clean_prefix}/{site_name}" if clean_prefix else site_name
         return urljoin(base, path)
 
     def _add_url(self, url: str) -> None:
