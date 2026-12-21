@@ -3,7 +3,7 @@ sites_directory:  "./generation_artifacts"
 js_asset_path: "/assets/js/"
 css_asset_path: "/assets/css/"
 jinja2_strict: True
-minify: False
+minify: True
 auto_comments: True
 json_schema_disable: True
 seo_scanner_exclude: []
