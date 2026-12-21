@@ -13,4 +13,3 @@ def minify(
     pre_tags: Iterable[str] | None = ...,
     pre_attr: str = ...,
 ) -> str: ...
-
