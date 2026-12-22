@@ -57,8 +57,8 @@ class Controller:
         #    <link rel="stylesheet" href="/assets/css/example_2026_12_05-13_09_40.css" />
         #    <script src="/assets/js/example_2026_12_05-13_09_40.js" defer></script>
         return {
-            "css_link": f'<link rel="stylesheet" href="{css_rel_path!s}" />',
-            "js_link": f'<script src="{js_rel_path!s}" defer></script>',
+            "css_link": str(css_rel_path),
+            "js_link": str(js_rel_path),
         }
 
     def _create_asset_links(self, assets_dict: dict[str, str], template_name: str, version: str) -> None:
