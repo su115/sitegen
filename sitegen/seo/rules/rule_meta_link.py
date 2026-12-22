@@ -12,8 +12,8 @@ from sitegen.seo.seo_core import SEVERITY, BaseRule, PageContext, Result, RichRe
 
 DOC_DICT: dict[str, tuple[SEVERITY, str]] = {
     "LINK-01": ("ERROR", "Missing or empty href attribute."),
-    "LINK-02": ("ERROR", "Invalid hreflang URL."),
-    "LINK-03": ("WARNING", "URL hreflang points to an external domain."),
+    "LINK-02": ("ERROR", "Invalid link href URL."),
+    "LINK-03": ("WARNING", "URL link points to an external domain."),
     "LINK-04": ("ERROR", "Referenced HTML file does not exist."),
 }
 

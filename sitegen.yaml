@@ -7,7 +7,7 @@ minify: False
 auto_comments: True
 json_schema_disable: False
 seo_scanner_exclude: []
-seo_scanner_urls: ["http://extra.example.com", "https://pt-partners-legal.com"]
+seo_scanner_urls: ["http://extra.example.com"]
 
 
 
