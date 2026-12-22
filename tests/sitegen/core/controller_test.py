@@ -93,7 +93,7 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
         mock_c.assert_has_calls(calls) 
 
     def test__get_asset_links(self):
-        expected ={'css_link': '<link rel="stylesheet" href="css_asset_path/template_name_xxxx.css" />', 'js_link': '<script src="js_asset_path/template_name_xxxx.js" defer></script>'}
+        expected ={'css_link': "css_asset_path/template_name_xxxx.css", 'js_link': "js_asset_path/template_name_xxxx.js"}
  
         r = self.c._get_asset_links('template_name','')
 
@@ -101,7 +101,7 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
 
 
     def test__get_asset_links_another_version(self):
-        expected ={'css_link': '<link rel="stylesheet" href="css_asset_path/template_name_version.css" />', 'js_link': '<script src="js_asset_path/template_name_version.js" defer></script>'}
+        expected ={'css_link': "css_asset_path/template_name_version.css", 'js_link': "js_asset_path/template_name_version.js"}
  
         r = self.c._get_asset_links('template_name','version')
 

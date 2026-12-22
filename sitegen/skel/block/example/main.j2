@@ -10,8 +10,9 @@
   <link rel="alternate" hreflang="en" href="http://example.com/sites/example_en.html" />
   <link rel="alternate" hreflang="x-default" href="http://example.com/sites/example_en.html" />
   <title>{{ c_data.title_data }}</title>
-  {{ inline_blocks.css_link | safe |indent }}
-  {{ inline_blocks.js_link | safe |indent }}
+  <link rel="stylesheet" href="{{ inline_blocks.css_link | safe }}" /> 
+  <script src="{{ inline_blocks.js_link | safe }}" defer></script>
+
 </head>
 
 <body>
