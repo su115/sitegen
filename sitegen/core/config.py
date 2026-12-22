@@ -21,6 +21,7 @@ class Config:
     source_dir: Path
 
     seo_scanner_exclude: list[str]
+    seo_scanner_urls: list[str]
     json_schema_disable: bool
     jinja2_strict: bool
     minify: bool
@@ -85,14 +86,14 @@ class Config:
             "jinja2_strict",
             "auto_comments",
             "site_url",
-            "seo_scanner_exclude",
         ]
         for field in fields:
             setattr(self, field, config_yaml[field])
 
         self._check_data_config(config_yaml["data_config"])
         self._data_config = config_yaml["data_config"]
-        self._seo_scanner_exclude = config_yaml["seo_scanner_exclude"]
+        self.seo_scanner_exclude = config_yaml["seo_scanner_exclude"]
+        self.seo_scanner_urls = config_yaml["seo_scanner_urls"]
 
     def _check_data_config(self, data_config: list[dict[str, str]]) -> None:
         exists = []

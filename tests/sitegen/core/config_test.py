@@ -59,6 +59,7 @@ class ConfigTest(TestCase):
             "css_asset_path": Path("/assets/css/"),
             "source_dir": Path('./source_dir'),
             "seo_scanner_exclude": [],
+            "seo_scanner_urls": [],
             "json_schema_disable": True,
             "minify": True,
             "jinja2_strict": True,

@@ -68,7 +68,7 @@ class RuleAref(BaseRule):
         if not self._has_anchor_text(tag):
             return _create_result("AREF-04", tag=tag)
 
-        if not self._is_external_domain(href, pcon.site_url):
+        if not self._is_external_domain(href=href, pcon=pcon):
             r = self._verify_local_domain(pcon, tag)
             if r:
                 return r
@@ -83,7 +83,7 @@ class RuleAref(BaseRule):
                 v_msg = f"Duplicate rel values: {rel_values}"
                 return _create_result("AREF-08", tag=tag, v_msg=v_msg)
 
-        if self._is_external_domain(href, pcon.site_url):
+        if self._is_external_domain(href=href, pcon=pcon):
             r = self._verify_external_domain(pcon, tag)
             if r:
                 return r
@@ -182,15 +182,19 @@ class RuleAref(BaseRule):
         rel_values = self._get_rel_values(a_tag)
         return len(rel_values) != len(set(rel_values))
 
-    def _is_external_domain(self, href: str, site_url: str) -> bool:
+    def _is_external_domain(self, href: str, pcon: PageContext) -> bool:
         parsed = urlsplit(href)
 
         if parsed.hostname is None:
             # Doesn't have a hostname -> local
             return False
 
-        site_domain = urlsplit(site_url)
-        return bool(parsed.hostname != site_domain.hostname)
+        urls = [url.rstrip("/") for url in pcon.seo_scanner_urls]
+        urls.append(pcon.site_url.rstrip("/"))
+        for url in urls:
+            if href.startswith(url):
+                return False
+        return True
 
     def _get_local_file_path(self, src: str, root_dir: Path) -> Path:
         parsed = urlsplit(src)

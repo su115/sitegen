@@ -121,6 +121,13 @@ TEST_CASES = [
     ('valid_image_with_query', 'OK',
      '<img src="/images/test.webp?v=1" alt="Test image" width="100" height="100">'),
 
+
+
+    ('allowed_domain_url', 'OK',
+     '<img src="https://another.site.com/test.webp" alt="Test image" width="100" height="100">'),
+
+
+
     ('valid_image_in_source_dir', 'OK',
      '<img src="/test.webp" alt="Test image" width="100" height="100">'),
 
@@ -151,6 +158,7 @@ class RTest(TestCase):
         pcon.root_dir = Path('./gen_art')
         pcon.source_dir = Path('./src')
         pcon.file_path = Path('./gen_art/sites/f.html')
+        pcon.seo_scanner_urls = ["https://another.site.com"]
         self.pcon = pcon
 
         self.r = R()
