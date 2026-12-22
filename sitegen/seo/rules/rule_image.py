@@ -80,7 +80,7 @@ class RuleImage(BaseRule):
             v_msg = "Consider converting the image to WebP or SVG format."
             return _create_result(rule_code="IMAGE-12", tag=tag, v_msg=v_msg)
 
-        if self._is_external_domain(src, pcon.site_url):
+        if self._is_external_domain(src, pcon):
             v_msg = f"Src: {src!r}"
             return _create_result(rule_code="IMAGE-13", tag=tag, v_msg=v_msg)
 
@@ -155,16 +155,18 @@ class RuleImage(BaseRule):
 
         return not src.startswith("//") and bool(parsed.path)
 
-    def _is_external_domain(self, src: str, site_url: str) -> bool:
+    def _is_external_domain(self, src: str, pcon: PageContext) -> bool:
         parsed = urlsplit(src)
 
         if not parsed.netloc:
             return False
 
-        image_domain = parsed.hostname
-        site_domain = urlsplit(site_url).hostname
-        assert site_domain is not None and image_domain is not None
-        return bool(image_domain.lower() != site_domain.lower())
+        urls = [url.rstrip("/") for url in pcon.seo_scanner_urls]
+        urls.append(pcon.site_url.rstrip("/"))
+        for url in urls:
+            if src.startswith(url):
+                return False
+        return True
 
     @staticmethod
     def _is_relative_path(src: str) -> bool:

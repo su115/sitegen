@@ -3,10 +3,11 @@ sites_directory:  "./generation_artifacts"
 js_asset_path: "/assets/js/"
 css_asset_path: "/assets/css/"
 jinja2_strict: True
-minify: True
+minify: False
 auto_comments: True
-json_schema_disable: True
+json_schema_disable: False
 seo_scanner_exclude: []
+seo_scanner_urls: ["http://extra.example.com", "https://pt-partners-legal.com"]
 
 
 

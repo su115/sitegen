@@ -71,6 +71,10 @@ TEST_CASES = [
      '<a href="/page.html"><img src="a.png"><img src="b.png"></a>'),
 
     # Successful cases
+    ('allowed_url', 'OK',
+     '<a href="https://anther.site.com" >Not External</a>'),
+
+
     ('valid_local_link', 'OK',
      '<a href="/page.html">Local page</a>'),
 
@@ -126,6 +130,7 @@ class RTest(TestCase):
         pcon.root_dir = Path('./gen_art')
         pcon.source_dir = Path('./src')
         pcon.file_path = Path('./gen_art/sites/f.html')
+        pcon.seo_scanner_urls = ["https://anther.site.com"]
         self.pcon = pcon
 
         self.r = R()

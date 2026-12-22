@@ -89,6 +89,8 @@ class PageContext:
         self.root_dir: Path = site_config.sites_directory
         self.source_dir: Path = site_config.source_dir
 
+        self.seo_scanner_urls: list[str] = site_config.seo_scanner_urls
+
         html = file_path.read_text(encoding="utf-8")
         self.soup = BeautifulSoup(html, "html.parser")
         self.file_path = file_path
