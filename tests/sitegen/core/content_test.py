@@ -77,6 +77,6 @@ class ContentTest(TestCase):
         expected["nested_dict"] = obj.nested_dict
         expected["nested_list"] = [obj.nested_list[0], 4, "other type", True]
 
-        result = {k: v for k, v in obj.items()}
+        result = {k: v for k, v in obj.get_items()}
 
         self.assertEqual(expected, result)

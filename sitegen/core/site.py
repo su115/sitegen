@@ -43,7 +43,7 @@ class Content:
     def has_attr(self, attr: str) -> bool:
         return hasattr(self, attr)
 
-    def items(self) -> Iterator[tuple[str, Any]]:
+    def get_items(self) -> Iterator[tuple[str, Any]]:
         for key in self._kwargs:
             yield key, self.__dict__[key]
 
