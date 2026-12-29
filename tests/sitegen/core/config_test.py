@@ -47,7 +47,7 @@ class ConfigTest(TestCase):
 
         c._validate_schema('some data')
 
-        mock_v.assert_called_once_with(5)
+        mock_v.assert_called_once_with(5, True)
         mock_v.return_value.verify_json_by_path.assert_called_once_with(CONFIG_SCHEMA_PATH, 'some data')
 
     @patch(PATH+'.Config._check_data_config',autospec=True)  

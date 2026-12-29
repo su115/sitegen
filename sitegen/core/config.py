@@ -65,7 +65,7 @@ class Config:
         return self
 
     def _validate_schema(self, config_yaml: dict[str, Any]) -> None:
-        sc = SchemaValidator(5)
+        sc = SchemaValidator(5, True)
         sc.verify_json_by_path(CONFIG_SCHEMA_PATH, config_yaml)
 
     def _setup_fields(self, config_yaml: dict[str, Any]) -> None:
