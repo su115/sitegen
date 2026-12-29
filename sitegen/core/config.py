@@ -113,14 +113,15 @@ class Config:
         msg = f"Pair site_name={site_name} and prefix={prefix} not found!"
         raise ValueError(msg)
 
-    def init(self) -> None:
+    def init(self, create_dirs:bool=True) -> None:
         if not self.config_path.is_file():
             print(f"Config {self.config_file} not found!")
             shutil.copy(BASE_PATH / "skel/sitegen.toml", self.config_file)
             print(f"Generated: {self.config_path!s} [OK]")
 
         self.load_config()
-        self._create_directories()
+        if create_dirs:
+            self._create_directories()
 
     def _create_directories(self) -> None:
         if self.template_directory.exists() or self.sites_directory.exists():
