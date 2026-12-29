@@ -10,6 +10,8 @@ from sitegen.seo.seo_core import PageContext
 
 def is_valid_url(url: str, possibly_file: bool = False) -> bool:
     result = urlsplit(url)
+    if " " in url:
+        return False
     if not possibly_file or result.scheme or result.netloc:
         return result.scheme in ("http", "https") and bool(result.netloc) and bool(result.hostname)
     return not url.startswith("//") and bool(result.path)

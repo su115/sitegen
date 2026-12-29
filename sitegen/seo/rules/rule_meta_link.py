@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import validators
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
-from sitegen.seo.rules.common_functions import get_local_file_path, is_external_domain
+from sitegen.seo.rules.common_functions import get_local_file_path, is_external_domain, is_valid_url
 from sitegen.seo.seo_core import BaseRule, PageContext, Result
 
 
@@ -34,7 +33,7 @@ class RuleMetaLink(BaseRule):
 
         if not href.startswith("/"):
             # href = 'https://...'
-            if not validators.url(href):
+            if not is_valid_url(href):
                 v_msg = f"URL: {href!r}"
                 return self.create_rich_result(rule_code="LINK-02", tag=tag, v_msg=v_msg)
 
