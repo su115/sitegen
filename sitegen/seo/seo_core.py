@@ -87,7 +87,6 @@ class PageContext:
     def setup(self, site_config: Config, file_path: Path) -> PageContext:
         self.site_url: str = site_config.site_url
         self.root_dir: Path = site_config.sites_directory
-        self.source_dir: Path = site_config.source_dir
 
         self.seo_scanner_urls: list[str] = site_config.seo_scanner_urls
 
@@ -98,6 +97,14 @@ class PageContext:
 
 
 class BaseRule:
+    DOC_DICT: dict[str, tuple[SEVERITY, str]]
+
+    def create_rich_result(self, rule_code: str, tag: Tag, v_msg: str = "") -> RichResult:
+        return RichResult(rule_code=rule_code, severity=self.DOC_DICT[rule_code][0], msg=self.DOC_DICT[rule_code][1], tag=tag, v_msg=v_msg)
+
+    def create_simple_result(self, rule_code: str, v_msg: str = "") -> list[Result]:
+        return [SimpleResult(rule_code=rule_code, severity=self.DOC_DICT[rule_code][0], msg=self.DOC_DICT[rule_code][1], v_msg=v_msg)]
+
     def _file_exists(self, file_path: Path) -> bool:  # pragma: no cover
         return file_path.is_file()
 

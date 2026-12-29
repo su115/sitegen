@@ -1,29 +1,21 @@
 from __future__ import annotations
 
-from pathlib import Path
-from typing import ClassVar
-from urllib.parse import urlsplit
-
-import validators
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
-from sitegen.seo.seo_core import SEVERITY, BaseRule, PageContext, Result, RichResult
-
-DOC_DICT: dict[str, tuple[SEVERITY, str]] = {
-    "LINK-01": ("ERROR", "Missing or empty href attribute."),
-    "LINK-02": ("ERROR", "Invalid link href URL."),
-    "LINK-03": ("WARNING", "URL link points to an external domain."),
-    "LINK-04": ("ERROR", "Referenced HTML file does not exist."),
-}
-
-
-def _create_result(rule_code: str, tag: Tag, v_msg: str = "") -> Result:
-    return RichResult(rule_code=rule_code, severity=DOC_DICT[rule_code][0], msg=DOC_DICT[rule_code][1], tag=tag, v_msg=v_msg)
+from sitegen.seo.rules.common_functions import get_local_file_path, is_external_domain, is_valid_url
+from sitegen.seo.seo_core import BaseRule, PageContext, Result
 
 
 class RuleMetaLink(BaseRule):
-    MANDATORY_HREF: ClassVar = ["stylesheet", "canonical", "alternate", "icon", "preload", "preconnect", "dns-prefetch", "manifest"]
+    DOC_DICT = {
+        "LINK-01": ("ERROR", "Missing or empty href attribute."),
+        "LINK-02": ("ERROR", "Invalid link href URL."),
+        "LINK-03": ("WARNING", "URL link points to an external domain."),
+        "LINK-04": ("ERROR", "Referenced HTML file does not exist."),
+    }
+
+    MANDATORY_HREF = ["stylesheet", "canonical", "alternate", "icon", "preload", "preconnect", "dns-prefetch", "manifest"]
 
     def get_items(self, soup: BeautifulSoup) -> list[Tag]:
         return list(soup.find_all("link"))
@@ -32,7 +24,7 @@ class RuleMetaLink(BaseRule):
         missing_rel = self._get_missing_mandatory_rel(tag)
         if missing_rel is not None:
             v_msg = f"Missing href for rel={missing_rel!r}"
-            return _create_result(rule_code="LINK-01", tag=tag, v_msg=v_msg)
+            return self.create_rich_result(rule_code="LINK-01", tag=tag, v_msg=v_msg)
 
         href = self._get_href(tag)
         if href is None:
@@ -41,18 +33,21 @@ class RuleMetaLink(BaseRule):
 
         if not href.startswith("/"):
             # href = 'https://...'
-            if not validators.url(href):
+            if not is_valid_url(href):
                 v_msg = f"URL: {href!r}"
-                return _create_result(rule_code="LINK-02", tag=tag, v_msg=v_msg)
+                return self.create_rich_result(rule_code="LINK-02", tag=tag, v_msg=v_msg)
 
-            if self._is_external_urls(pcon=pcon, href=href):
-                return _create_result(rule_code="LINK-03", tag=tag)
+            if is_external_domain(pcon=pcon, href=href):
+                return self.create_rich_result(rule_code="LINK-03", tag=tag)
 
-        file_path = self._get_local_file_path(href, pcon.root_dir)
+        file_path = get_local_file_path(href, pcon)
+        if file_path is None:  # pragma: no cover
+            msg = "Impossible case, Code logic is broken!"
+            raise ValueError(msg)
 
         if not self._file_exists(file_path):
             v_msg = f"URL: {href!r} -> path: {file_path!s} not found!"
-            return _create_result(rule_code="LINK-04", tag=tag, v_msg=v_msg)
+            return self.create_rich_result(rule_code="LINK-04", tag=tag, v_msg=v_msg)
 
         return None
 
@@ -62,13 +57,6 @@ class RuleMetaLink(BaseRule):
         if not isinstance(href, str) or not href.strip():
             return None
         return href.strip()
-
-    def _get_local_file_path(self, href: str, root_dir: Path) -> Path:
-        parsed = urlsplit(href)
-        relative_path = parsed.path.lstrip("/")
-        if href and href[-1] == "/":
-            return root_dir / relative_path / "index.html"
-        return root_dir / relative_path
 
     def _get_missing_mandatory_rel(self, tag: Tag) -> str | None:
         rel = tag.get("rel")
@@ -85,11 +73,3 @@ class RuleMetaLink(BaseRule):
                 return item
 
         return None
-
-    def _is_external_urls(self, pcon: PageContext, href: str) -> bool:
-        urls = [url.rstrip("/") for url in pcon.seo_scanner_urls]
-        urls.append(pcon.site_url.rstrip("/"))
-        for url in urls:
-            if href.startswith(url):
-                return False
-        return True

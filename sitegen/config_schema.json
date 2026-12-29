@@ -11,7 +11,6 @@
     "jinja2_strict": {"type": "boolean"},
     "auto_comments": {"type": "boolean"},
     "json_schema_disable": {"type": "boolean"},
-    "source_dir": {"type": "string"},
     "site_url": {"type": "string","format": "uri"},
     "seo_scanner_exclude": {"type": "array", "items": {"type": "string"}},
     "seo_scanner_urls": {"type": "array", "items": {"type": "string"}},
@@ -47,7 +46,6 @@
     "minify",
     "auto_comments",
     "json_schema_disable",
-    "source_dir",
     "site_url",
     "data_config"
   ]

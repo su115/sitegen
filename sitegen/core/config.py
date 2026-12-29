@@ -5,7 +5,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-import yaml
+import tomllib
 
 from sitegen.core.validate_json import SchemaValidator
 
@@ -18,7 +18,6 @@ class Config:
     css_asset_path: Path
     template_directory: Path
     sites_directory: Path
-    source_dir: Path
 
     seo_scanner_exclude: list[str]
     seo_scanner_urls: list[str]
@@ -30,7 +29,7 @@ class Config:
 
     _data_config: list[dict[str, str]]
 
-    def __init__(self, config_file: str = "sitegen.yaml") -> None:
+    def __init__(self, config_file: str = "sitegen.toml") -> None:
         self.config_file = config_file
         self.config_path = Path(config_file)
 
@@ -58,8 +57,8 @@ class Config:
     def load_config(self) -> Config:
         if not self.config_path.exists():
             raise ValueError(f"Config {self.config_file} not found!")
-        raw_config_yaml = self.config_path.read_text(encoding="utf-8")
-        config_yaml = yaml.safe_load(raw_config_yaml)
+        raw_config_toml = self.config_path.read_text(encoding="utf-8")
+        config_yaml = tomllib.loads(raw_config_toml)
 
         self._validate_schema(config_yaml=config_yaml)
         self._setup_fields(config_yaml=config_yaml)
@@ -75,7 +74,6 @@ class Config:
             "css_asset_path",
             "template_directory",
             "sites_directory",
-            "source_dir",
         ]
         for directory in directories:
             setattr(self, directory, Path(config_yaml[directory]))
@@ -118,7 +116,7 @@ class Config:
     def init(self) -> None:
         if not self.config_path.is_file():
             print(f"Config {self.config_file} not found!")
-            shutil.copy(BASE_PATH / "skel/sitegen.yaml", self.config_file)
+            shutil.copy(BASE_PATH / "skel/sitegen.toml", self.config_file)
             print(f"Generated: {self.config_path!s} [OK]")
 
         self.load_config()
@@ -134,13 +132,5 @@ class Config:
         self.template_directory.mkdir(exist_ok=True, parents=True)
         self.sites_directory.mkdir(exist_ok=True, parents=True)
 
-        self._create_sym_link()
-
         shutil.copytree(BASE_PATH / "skel/block", self.template_directory, dirs_exist_ok=True)
         shutil.copytree(BASE_PATH / "skel/json_backbone", "./data", dirs_exist_ok=True)
-
-    def _create_sym_link(self) -> None:
-        self.source_dir.mkdir(exist_ok=True, parents=True)
-        new_path = self.sites_directory / self.source_dir
-
-        new_path.symlink_to(self.source_dir.resolve(), target_is_directory=True)

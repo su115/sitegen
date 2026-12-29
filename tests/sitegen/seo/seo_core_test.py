@@ -92,7 +92,7 @@ class ResultTest(TestCase):
 
 class PageContextTest(TestCase):
     def test_setup(self):
-        site_config = Mock(site_url='site_url',sites_directory='root_dir',source_dir='source_dir')
+        site_config = Mock(site_url='site_url',sites_directory='root_dir')
         file_path = Mock()
         file_path.read_text.return_value = 'HTML code.'
         p = PageContext()
@@ -102,7 +102,6 @@ class PageContextTest(TestCase):
         self.assertIs(r,p)
         self.assertEqual('site_url',p.site_url)
         self.assertEqual('root_dir',p.root_dir)
-        self.assertEqual('source_dir',p.source_dir)
         self.assertEqual(file_path,p.file_path)
         self.assertIsInstance(p.soup, BeautifulSoup)
 

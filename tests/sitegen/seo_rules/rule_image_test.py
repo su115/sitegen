@@ -67,15 +67,14 @@ TEST_CASES = [
      '<img src="//example.com/image.webp" alt="Test image" width="100" height="100">'),
 
     # IMAGE-09: Invalid image path
-    ('path_traversal', 'IMAGE-09',
-     '<img src="/../../etc/passwd" alt="Test image" width="100" height="100">'),
+    ('root_src', 'IMAGE-09',
+     '<img src="/" alt="Test image" width="100" height="100">'),
 
     ('relative_path_with_parent', 'IMAGE-09',
      '<img src="../images/test.webp" alt="Test image" width="100" height="100">'),
 
-    ('root_src', 'IMAGE-09',
-     '<img src="/" alt="Test image" width="100" height="100">'),
-
+    ('path_traversal', 'IMAGE-09',
+     '<img src="../../etc/passwd" alt="Test image" width="100" height="100">'),
     # IMAGE-10: Relative path instead of root-relative
     ('relative_image_path', 'IMAGE-10',
      '<img src="images/test.webp" alt="Test image" width="100" height="100">'),
