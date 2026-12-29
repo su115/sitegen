@@ -28,7 +28,7 @@ class Controller:
         self.c.init()
 
     def _validate_content(self, content: Content, schema_path: Path) -> None:
-        sc = SchemaValidator(5)
+        sc = SchemaValidator(5, True)
         sc.verify_json_by_path(schema_path, content.get_content_dict())
         print(f"Validate {schema_path}.")
 

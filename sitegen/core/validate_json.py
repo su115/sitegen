@@ -109,13 +109,14 @@ class SchemaError(Exception):
 
 
 class SchemaValidator:
-    def __init__(self, error_scope: int = 0) -> None:
+    def __init__(self, error_scope: int = 0, print_err: bool = False) -> None:
         self.error_scope = error_scope
+        self.print_err = print_err
 
     def verify_json(self, main_schema: Any, data: Any) -> None:
         validator = Draft202012Validator(main_schema)
         for err in validator.iter_errors(data):
-            print(err)
+            #    print(err)
             error = SchemaError(
                 data=data,
                 path=list(err.absolute_path),
@@ -124,7 +125,7 @@ class SchemaValidator:
                 validator_value=err.validator_value,
                 instance=err.instance,
             )
-            if self.error_scope != 0:
+            if self.error_scope != 0 and self.print_err:
                 print(error.print_context(self.error_scope, self.error_scope))
             raise error
 

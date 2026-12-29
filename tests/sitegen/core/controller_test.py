@@ -39,7 +39,7 @@ class ControllerTest(TestCase):
 
         self.c._validate_content(content,'schema_path')
 
-        mock_v.assert_called_once_with(5)
+        mock_v.assert_called_once_with(5,True)
         mock_v.return_value.verify_json_by_path('schema_path', content.get_content_dict.return_value)
 
     
