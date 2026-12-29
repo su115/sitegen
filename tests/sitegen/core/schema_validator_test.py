@@ -89,3 +89,73 @@ class SchemaValidatorTest(TestCase):
             validator.verify_json_by_path(SCHEMA, data)
         except SchemaError as e:
             self.assertEqual(msg, e.message)
+
+
+
+    def test_additional_properties_error_path_and_line(self):
+        data = {
+            "id": 123,
+            "name": "John",
+            "active": True,
+            "tags": ["demo", "test"],
+            "not_expected": 13,
+        }
+
+        validator = SchemaValidator(5, print_err=True)
+
+        with self.assertRaises(SchemaError) as context:
+            validator.verify_json_by_path(SCHEMA, data)
+
+        error = context.exception
+
+        self.assertEqual(error.path, ["not_expected"])
+        self.assertEqual(error.error_line, 9)
+
+        # Repeated calls must not mutate the error path.
+        error.print_context()
+        error.print_context()
+
+        self.assertEqual(error.path, ["not_expected"])
+        self.assertEqual(error.error_line, 9)
+
+
+
+    def test_with_issue_nested_additional_properties(self):
+        schema = {
+            "type": "object",
+            "properties": {
+                "config": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {"type": "boolean"},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "required": ["config"],
+            "additionalProperties": False,
+        }
+
+        data = {
+            "config": {
+                "enabled": True,
+                "unexpected": 13,
+            },
+        }
+
+        validator = SchemaValidator(5, print_err=True)
+
+        with self.assertRaises(SchemaError) as context:
+            validator.verify_json(schema, data)
+
+        error = context.exception
+
+        self.assertEqual(error.path, ["config", "unexpected"])
+        self.assertEqual(error.error_line, 4)
+
+        error.print_context()
+        error.print_context()
+
+        self.assertEqual(error.path, ["config", "unexpected"])
+        self.assertEqual(error.error_line, 4)
+

@@ -84,7 +84,8 @@ class SchemaError(Exception):
     def _handle_additional_properties(self) -> str:
         if "Additional properties are not allowed" in self._message:
             key = self._message.split("('")[1].split("'")[0]
-            self._path.append(key)
+            if not self._path or self._path[-1] != key:
+                self._path.append(key)
         return self._message
 
     def print_context(
@@ -116,7 +117,6 @@ class SchemaValidator:
     def verify_json(self, main_schema: Any, data: Any) -> None:
         validator = Draft202012Validator(main_schema)
         for err in validator.iter_errors(data):
-            #    print(err)
             error = SchemaError(
                 data=data,
                 path=list(err.absolute_path),
@@ -126,7 +126,13 @@ class SchemaValidator:
                 instance=err.instance,
             )
             if self.error_scope != 0 and self.print_err:
-                print(error.print_context(self.error_scope, self.error_scope))
+                print("\nValidation error:")
+                print(error.message)
+                print("\nError path:", error.path)
+                print("Error line:", error.error_line)
+                print("\nJSON context:")
+                print(error.print_context())
+
             raise error
 
     def verify_json_by_path(self, main_schema: Path, data: Any) -> None:
