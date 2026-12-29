@@ -242,6 +242,7 @@ class RTest(TestCase):
         pcon.source_dir = Path('./src')
         pcon.file_path = Path('./gen_art/sites/f.html')
         self.pcon = pcon
+        pcon.seo_scanner_urls = []
 
         self.r = R()
         self.r._file_exists = Mock(return_value=True)

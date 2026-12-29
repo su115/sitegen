@@ -3,37 +3,28 @@ from __future__ import annotations
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
-import langcodes
-import validators
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
-from sitegen.seo.seo_core import SEVERITY, BaseRule, PageContext, Result, RichResult, SimpleResult
-
-DOC_DICT: dict[str, tuple[SEVERITY, str]] = {
-    "HREFLANG-01": ("CRITICAL", "Missing hreflang alternate elements."),
-    "HREFLANG-02": ("CRITICAL", "Multiple hreflang elements for the same language."),
-    "HREFLANG-03": ("CRITICAL", "Missing x-default hreflang."),
-    "HREFLANG-04": ("CRITICAL", "Missing self-referencing hreflang."),
-    "HREFLANG-05": ("ERROR", "Missing or empty hreflang attribute."),
-    "HREFLANG-06": ("ERROR", "Invalid hreflang language tag."),
-    "HREFLANG-07": ("ERROR", "Missing or empty href attribute."),
-    "HREFLANG-08": ("ERROR", "Invalid hreflang URL."),
-    "HREFLANG-09": ("WARNING", "URL hreflang points to an external domain."),
-    "HREFLANG-10": ("ERROR", "Invalid local file path for URL."),
-    "HREFLANG-11": ("ERROR", "Referenced HTML file does not exist."),
-}
-
-
-def _create_result(rule_code: str, tag: Tag, v_msg: str = "") -> Result:
-    return RichResult(rule_code=rule_code, severity=DOC_DICT[rule_code][0], msg=DOC_DICT[rule_code][1], tag=tag, v_msg=v_msg)
-
-
-def _create_simple_result(rule_code: str, v_msg: str = "") -> list[Result]:
-    return [SimpleResult(rule_code=rule_code, severity=DOC_DICT[rule_code][0], msg=DOC_DICT[rule_code][1], v_msg=v_msg)]
+from sitegen.seo.rules.common_functions import get_local_file_path, is_external_domain, is_valid_lang, is_valid_url
+from sitegen.seo.seo_core import BaseRule, PageContext, Result
 
 
 class RuleMetaHreflang(BaseRule):
+    DOC_DICT = {
+        "HREFLANG-01": ("CRITICAL", "Missing hreflang alternate elements."),
+        "HREFLANG-02": ("CRITICAL", "Multiple hreflang elements for the same language."),
+        "HREFLANG-03": ("CRITICAL", "Missing x-default hreflang."),
+        "HREFLANG-04": ("CRITICAL", "Missing self-referencing hreflang."),
+        "HREFLANG-05": ("ERROR", "Missing or empty hreflang attribute."),
+        "HREFLANG-06": ("ERROR", "Invalid hreflang language tag."),
+        "HREFLANG-07": ("ERROR", "Missing or empty href attribute."),
+        "HREFLANG-08": ("ERROR", "Invalid hreflang URL."),
+        "HREFLANG-09": ("WARNING", "URL hreflang points to an external domain."),
+        "HREFLANG-10": ("ERROR", "Invalid local file path for URL."),
+        "HREFLANG-11": ("ERROR", "Referenced HTML file does not exist."),
+    }
+
     def get_items(self, soup: BeautifulSoup) -> list[Tag]:
         def is_alternate(value: str | None) -> bool:
             if not value:
@@ -48,49 +39,49 @@ class RuleMetaHreflang(BaseRule):
 
     def verify_all_tags(self, pcon: PageContext, tags: list[Tag]) -> list[Result]:
         if not tags:
-            return _create_simple_result(rule_code="HREFLANG-01")
+            return self.create_simple_result(rule_code="HREFLANG-01")
 
         if self._has_duplicate_languages(tags):
-            return _create_simple_result(rule_code="HREFLANG-02")
+            return self.create_simple_result(rule_code="HREFLANG-02")
 
         if not self._has_x_default(tags):
-            return _create_simple_result(rule_code="HREFLANG-03")
+            return self.create_simple_result(rule_code="HREFLANG-03")
 
         if not self._has_self_reference(tags, pcon.root_dir, pcon.file_path, pcon.site_url):
             expected = self._get_expected_url(pcon.root_dir, pcon.file_path, pcon.site_url)
             v_msg = f"Expected: {expected!r}"
-            return _create_simple_result(rule_code="HREFLANG-04", v_msg=v_msg)
+            return self.create_simple_result(rule_code="HREFLANG-04", v_msg=v_msg)
 
         return []
 
     def verify_tag(self, pcon: PageContext, tag: Tag) -> None | Result:
         hreflang = self._get_hreflang(tag)
         if hreflang is None:
-            return _create_result(rule_code="HREFLANG-05", tag=tag)
+            return self.create_rich_result(rule_code="HREFLANG-05", tag=tag)
 
         if not self._is_valid_hreflang(hreflang):
             v_msg = f"Tag: {hreflang!r}"
-            return _create_result(rule_code="HREFLANG-06", tag=tag, v_msg=v_msg)
+            return self.create_rich_result(rule_code="HREFLANG-06", tag=tag, v_msg=v_msg)
 
         href = self._get_href(tag)
         if href is None:
-            return _create_result(rule_code="HREFLANG-07", tag=tag)
+            return self.create_rich_result(rule_code="HREFLANG-07", tag=tag)
 
-        if not validators.url(href):
+        if not is_valid_url(href):
             v_msg = f"URL: {href!r}"
-            return _create_result(rule_code="HREFLANG-08", tag=tag, v_msg=v_msg)
+            return self.create_rich_result(rule_code="HREFLANG-08", tag=tag, v_msg=v_msg)
 
-        if self._is_external_domain(href, pcon.site_url):
-            return _create_result(rule_code="HREFLANG-09", tag=tag)
+        if is_external_domain(href, pcon):
+            return self.create_rich_result(rule_code="HREFLANG-09", tag=tag)
 
-        file_path = self._get_local_file_path(href, pcon.root_dir)
+        file_path = get_local_file_path(href, pcon)
         if file_path is None:
             v_msg = f"URL: {href!r}"
-            return _create_result(rule_code="HREFLANG-10", tag=tag, v_msg=v_msg)
+            return self.create_rich_result(rule_code="HREFLANG-10", tag=tag, v_msg=v_msg)
 
         if not self._file_exists(file_path):
             v_msg = f"URL: {href!r} -> path: {file_path!s} not found!"
-            return _create_result(rule_code="HREFLANG-11", tag=tag, v_msg=v_msg)
+            return self.create_rich_result(rule_code="HREFLANG-11", tag=tag, v_msg=v_msg)
 
         return None
 
@@ -113,27 +104,7 @@ class RuleMetaHreflang(BaseRule):
         if hreflang.lower() == "x-default":
             return True
         # False for invalid BCP 47 input
-        return langcodes.tag_is_valid(hreflang)
-
-    def _is_external_domain(self, href: str, site_url: str) -> bool:
-        href_domain = urlsplit(href).hostname
-        assert href_domain is not None
-        site_domain = urlsplit(site_url).hostname
-        assert site_domain is not None
-        return bool(href_domain.lower() != site_domain.lower())
-
-    def _get_local_file_path(self, href: str, root_dir: Path) -> Path | None:
-        parsed = urlsplit(href)
-        relative_path = parsed.path.lstrip("/")
-
-        if not relative_path:
-            relative_path = "index.html"
-
-        absolute_path = (root_dir / relative_path).resolve()
-        if not absolute_path.is_relative_to(root_dir.resolve()):
-            return None
-
-        return root_dir / relative_path
+        return is_valid_lang(hreflang)
 
     def _has_duplicate_languages(self, tags: list[Tag]) -> bool:
         languages = []

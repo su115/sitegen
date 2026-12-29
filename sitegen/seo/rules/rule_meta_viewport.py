@@ -1,32 +1,21 @@
 from __future__ import annotations
 
-from typing import ClassVar
-
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
-from sitegen.seo.seo_core import SEVERITY, BaseRule, PageContext, Result, RichResult, SimpleResult
-
-DOC_DICT: dict[str, tuple[SEVERITY, str]] = {
-    "VIEWPORT-01": ("CRITICAL", "Missing meta viewport element."),
-    "VIEWPORT-02": ("ERROR", "Multiple meta viewport elements."),
-    "VIEWPORT-03": ("ERROR", "Missing or empty content attribute."),
-    "VIEWPORT-04": ("ERROR", "Invalid content directives."),
-    "VIEWPORT-05": ("WARNING", "Missing width=device-width directive."),
-    "VIEWPORT-06": ("WARNING", "Missing initial-scale=1 directive."),
-}
-
-
-def _create_result(rule_code: str, tag: Tag, v_msg: str = "") -> Result:
-    return RichResult(rule_code=rule_code, severity=DOC_DICT[rule_code][0], msg=DOC_DICT[rule_code][1], tag=tag, v_msg=v_msg)
-
-
-def _create_simple_result(rule_code: str, v_msg: str = "") -> list[Result]:
-    return [SimpleResult(rule_code=rule_code, severity=DOC_DICT[rule_code][0], msg=DOC_DICT[rule_code][1], v_msg=v_msg)]
+from sitegen.seo.seo_core import BaseRule, PageContext, Result
 
 
 class RuleMetaViewport(BaseRule):
-    VALID_DIRECTIVES: ClassVar = {
+    DOC_DICT = {
+        "VIEWPORT-01": ("CRITICAL", "Missing meta viewport element."),
+        "VIEWPORT-02": ("ERROR", "Multiple meta viewport elements."),
+        "VIEWPORT-03": ("ERROR", "Missing or empty content attribute."),
+        "VIEWPORT-04": ("ERROR", "Invalid content directives."),
+        "VIEWPORT-05": ("WARNING", "Missing width=device-width directive."),
+        "VIEWPORT-06": ("WARNING", "Missing initial-scale=1 directive."),
+    }
+    VALID_DIRECTIVES = {
         "width",
         "height",
         "initial-scale",
@@ -50,26 +39,26 @@ class RuleMetaViewport(BaseRule):
 
     def verify_all_tags(self, pcon: PageContext, tags: list[Tag]) -> list[Result]:
         if not tags:
-            return _create_simple_result(rule_code="VIEWPORT-01")
+            return self.create_simple_result(rule_code="VIEWPORT-01")
         if len(tags) > 1:
             v_msg = f"Found ({len(tags)}) viewport elements."
-            return _create_simple_result(rule_code="VIEWPORT-02", v_msg=v_msg)
+            return self.create_simple_result(rule_code="VIEWPORT-02", v_msg=v_msg)
         return []
 
     def verify_tag(self, pcon: PageContext, tag: Tag) -> None | Result:
         content = self._get_content(tag)
         if content is None:
-            return _create_result(rule_code="VIEWPORT-03", tag=tag)
+            return self.create_rich_result(rule_code="VIEWPORT-03", tag=tag)
 
         directives = self._get_directives(content)
         invalid_directives = self._get_invalid_directives(directives)
         if invalid_directives:
             v_msg = f"Invalid content directives found {invalid_directives}."
-            return _create_result(rule_code="VIEWPORT-04", v_msg=v_msg, tag=tag)
+            return self.create_rich_result(rule_code="VIEWPORT-04", v_msg=v_msg, tag=tag)
         if not self._has_directive(directives, "width", "device-width"):
-            return _create_result(rule_code="VIEWPORT-05", tag=tag)
+            return self.create_rich_result(rule_code="VIEWPORT-05", tag=tag)
         if not self._has_directive(directives, "initial-scale", "1"):
-            return _create_result(rule_code="VIEWPORT-06", tag=tag)
+            return self.create_rich_result(rule_code="VIEWPORT-06", tag=tag)
         return None
 
     @staticmethod

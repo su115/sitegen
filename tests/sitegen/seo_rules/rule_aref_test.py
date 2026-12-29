@@ -72,8 +72,10 @@ TEST_CASES = [
 
     # Successful cases
     ('allowed_url', 'OK',
-     '<a href="https://anther.site.com" >Not External</a>'),
+     '<a href="https://another.site.com/" >Not External</a>'),
 
+    ('missed_last_slash_in_url', 'OK',
+     '<a href="https://another.site.com" >Not External</a>'),
 
     ('valid_local_link', 'OK',
      '<a href="/page.html">Local page</a>'),
@@ -130,7 +132,7 @@ class RTest(TestCase):
         pcon.root_dir = Path('./gen_art')
         pcon.source_dir = Path('./src')
         pcon.file_path = Path('./gen_art/sites/f.html')
-        pcon.seo_scanner_urls = ["https://anther.site.com"]
+        pcon.seo_scanner_urls = ["https://another.site.com"]
         self.pcon = pcon
 
         self.r = R()

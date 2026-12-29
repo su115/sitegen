@@ -1,34 +1,24 @@
 from __future__ import annotations
 
 import re
-from typing import ClassVar
 
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
-from sitegen.seo.seo_core import SEVERITY, BaseRule, PageContext, Result, RichResult, SimpleResult
-
-DOC_DICT: dict[str, tuple[SEVERITY, str]] = {
-    "META-ROBOTS-01": ("CRITICAL", "Missing meta robots element."),
-    "META-ROBOTS-02": ("ERROR", "Multiple meta robots elements."),
-    "META-ROBOTS-03": ("ERROR", "Missing or empty content attribute."),
-    "META-ROBOTS-04": ("ERROR", "Invalid content directives found."),
-    "META-ROBOTS-05": ("WARNING", "noindex directive."),
-    "META-ROBOTS-06": ("WARNING", "nofollow directive."),
-    "META-ROBOTS-07": ("WARNING", "none directive."),
-}
-
-
-def _create_result(rule_code: str, tag: Tag, v_msg: str = "") -> Result:
-    return RichResult(rule_code=rule_code, severity=DOC_DICT[rule_code][0], msg=DOC_DICT[rule_code][1], tag=tag, v_msg=v_msg)
-
-
-def _create_simple_result(rule_code: str, v_msg: str = "") -> list[Result]:
-    return [SimpleResult(rule_code=rule_code, severity=DOC_DICT[rule_code][0], msg=DOC_DICT[rule_code][1], v_msg=v_msg)]
+from sitegen.seo.seo_core import BaseRule, PageContext, Result
 
 
 class RuleMetaRobots(BaseRule):
-    VALID_DIRECTIVES: ClassVar = {
+    DOC_DICT = {
+        "META-ROBOTS-01": ("CRITICAL", "Missing meta robots element."),
+        "META-ROBOTS-02": ("ERROR", "Multiple meta robots elements."),
+        "META-ROBOTS-03": ("ERROR", "Missing or empty content attribute."),
+        "META-ROBOTS-04": ("ERROR", "Invalid content directives found."),
+        "META-ROBOTS-05": ("WARNING", "noindex directive."),
+        "META-ROBOTS-06": ("WARNING", "nofollow directive."),
+        "META-ROBOTS-07": ("WARNING", "none directive."),
+    }
+    VALID_DIRECTIVES = {
         "index",
         "noindex",
         "follow",
@@ -47,25 +37,25 @@ class RuleMetaRobots(BaseRule):
 
     def verify_all_tags(self, pcon: PageContext, tags: list[Tag]) -> list[Result]:
         if not tags:
-            return _create_simple_result(rule_code="META-ROBOTS-01")
+            return self.create_simple_result(rule_code="META-ROBOTS-01")
         if len(tags) > 1:
-            return _create_simple_result(rule_code="META-ROBOTS-02")
+            return self.create_simple_result(rule_code="META-ROBOTS-02")
         return []
 
     def verify_tag(self, pcon: PageContext, tag: Tag) -> None | Result:
         directives = self._get_directives(tag)
         if directives is None:
-            return _create_result(rule_code="META-ROBOTS-03", tag=tag)
+            return self.create_rich_result(rule_code="META-ROBOTS-03", tag=tag)
         invalid_directives = self._get_invalid_directives(directives)
         if invalid_directives:
             v_msg = f"Invalid content directives: {invalid_directives}"
-            return _create_result(rule_code="META-ROBOTS-04", tag=tag, v_msg=v_msg)
+            return self.create_rich_result(rule_code="META-ROBOTS-04", tag=tag, v_msg=v_msg)
         if "noindex" in directives:
-            return _create_result(rule_code="META-ROBOTS-05", tag=tag)
+            return self.create_rich_result(rule_code="META-ROBOTS-05", tag=tag)
         if "nofollow" in directives:
-            return _create_result(rule_code="META-ROBOTS-06", tag=tag)
+            return self.create_rich_result(rule_code="META-ROBOTS-06", tag=tag)
         if "none" in directives:
-            return _create_result(rule_code="META-ROBOTS-07", tag=tag)
+            return self.create_rich_result(rule_code="META-ROBOTS-07", tag=tag)
         return None
 
     def get_items(self, soup: BeautifulSoup) -> list[Tag]:
