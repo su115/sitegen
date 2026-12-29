@@ -9,7 +9,7 @@ class ConfigTest(TestCase):
 
     @patch(PATH+'.Config._setup_fields',autospec=True)
     @patch(PATH+'.Config._validate_schema',autospec=True)
-    @patch(PATH+'.yaml.safe_load',autospec=True)
+    @patch(PATH+'.tomllib.loads',autospec=True)
     def test_load_config_not_found(self, mock_y, mock_v, mock_s):
         c = Config()
         c.config_path = Mock()
@@ -28,7 +28,7 @@ class ConfigTest(TestCase):
 
     @patch(PATH+'.Config._setup_fields',autospec=True)
     @patch(PATH+'.Config._validate_schema',autospec=True)
-    @patch(PATH+'.yaml.safe_load',autospec=True)
+    @patch(PATH+'.tomllib.loads',autospec=True)
     def test_load_config(self, mock_y, mock_v, mock_s):
         c = Config()
         c.config_path = Mock()
@@ -86,7 +86,7 @@ class ConfigTest(TestCase):
 
         c.init()
 
-        mock_c.assert_called_once_with(BASE_PATH / "skel/sitegen.yaml",c.config_file)
+        mock_c.assert_called_once_with(BASE_PATH / "skel/sitegen.toml",c.config_file)
 
         mock_l.assert_called_once()
         mock_d.assert_called_once()

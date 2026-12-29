@@ -59,7 +59,7 @@ def get_local_file_path(href: str, pcon: PageContext) -> Path | None:
     if parsed.path and parsed.path[-1] == "/":
         relative_path = parsed.path.lstrip("/") + "index.html"
 
-    if not relative_path and not parsed.hostname: # pragma: no cover
+    if not relative_path and not parsed.hostname:  # pragma: no cover
         # Cases 'imposible case'
         return None
 

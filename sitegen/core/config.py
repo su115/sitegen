@@ -4,7 +4,7 @@ import copy
 import shutil
 from pathlib import Path
 from typing import Any
-
+import tomllib
 import yaml
 
 from sitegen.core.validate_json import SchemaValidator
@@ -30,7 +30,7 @@ class Config:
 
     _data_config: list[dict[str, str]]
 
-    def __init__(self, config_file: str = "sitegen.yaml") -> None:
+    def __init__(self, config_file: str = "sitegen.toml") -> None:
         self.config_file = config_file
         self.config_path = Path(config_file)
 
@@ -58,8 +58,8 @@ class Config:
     def load_config(self) -> Config:
         if not self.config_path.exists():
             raise ValueError(f"Config {self.config_file} not found!")
-        raw_config_yaml = self.config_path.read_text(encoding="utf-8")
-        config_yaml = yaml.safe_load(raw_config_yaml)
+        raw_config_toml = self.config_path.read_text(encoding="utf-8")
+        config_yaml = tomllib.loads(raw_config_toml)
 
         self._validate_schema(config_yaml=config_yaml)
         self._setup_fields(config_yaml=config_yaml)
@@ -118,7 +118,7 @@ class Config:
     def init(self) -> None:
         if not self.config_path.is_file():
             print(f"Config {self.config_file} not found!")
-            shutil.copy(BASE_PATH / "skel/sitegen.yaml", self.config_file)
+            shutil.copy(BASE_PATH / "skel/sitegen.toml", self.config_file)
             print(f"Generated: {self.config_path!s} [OK]")
 
         self.load_config()
