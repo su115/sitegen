@@ -87,7 +87,6 @@ class PageContext:
     def setup(self, site_config: Config, file_path: Path) -> PageContext:
         self.site_url: str = site_config.site_url
         self.root_dir: Path = site_config.sites_directory
-        self.source_dir: Path = site_config.source_dir
 
         self.seo_scanner_urls: list[str] = site_config.seo_scanner_urls
 

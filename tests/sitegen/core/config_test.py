@@ -57,7 +57,6 @@ class ConfigTest(TestCase):
             "sites_directory": Path("./generation_artifacts"),
             "js_asset_path": Path("/assets/js/"),
             "css_asset_path": Path("/assets/css/"),
-            "source_dir": Path('./source_dir'),
             "seo_scanner_exclude": [],
             "seo_scanner_urls": [],
             "json_schema_disable": True,
@@ -119,8 +118,7 @@ class ConfigTest(TestCase):
 
 
     @patch(PATH+'.shutil.copytree',autospec=True)
-    @patch(PATH+'.Config._create_sym_link',autospec=True)
-    def test__create_directories(self, mock_c, mock_s):
+    def test__create_directories(self,  mock_s):
         c = Config()
         c.template_directory = Mock()
         c.template_directory.exists.return_value = False
@@ -133,20 +131,7 @@ class ConfigTest(TestCase):
         
         c._create_directories()
 
-        mock_c.assert_called_once()
         mock_s.assert_has_calls(calls)
-
-
-    def test__create_sym_link(self):
-        c = Config()
-        c.source_dir = Mock()
-        c.sites_directory = MagicMock()
-
-        c._create_sym_link()
-
-        c.source_dir.mkdir.assert_called_once_with(exist_ok=True, parents=True)
-        new_path = c.sites_directory.__truediv__.return_value
-        new_path.symlink_to.assert_called_once_with(c.source_dir.resolve.return_value, target_is_directory=True)
 
 
 

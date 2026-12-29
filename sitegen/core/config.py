@@ -4,8 +4,8 @@ import copy
 import shutil
 from pathlib import Path
 from typing import Any
+
 import tomllib
-import yaml
 
 from sitegen.core.validate_json import SchemaValidator
 
@@ -18,7 +18,6 @@ class Config:
     css_asset_path: Path
     template_directory: Path
     sites_directory: Path
-    source_dir: Path
 
     seo_scanner_exclude: list[str]
     seo_scanner_urls: list[str]
@@ -75,7 +74,6 @@ class Config:
             "css_asset_path",
             "template_directory",
             "sites_directory",
-            "source_dir",
         ]
         for directory in directories:
             setattr(self, directory, Path(config_yaml[directory]))
@@ -134,13 +132,5 @@ class Config:
         self.template_directory.mkdir(exist_ok=True, parents=True)
         self.sites_directory.mkdir(exist_ok=True, parents=True)
 
-        self._create_sym_link()
-
         shutil.copytree(BASE_PATH / "skel/block", self.template_directory, dirs_exist_ok=True)
         shutil.copytree(BASE_PATH / "skel/json_backbone", "./data", dirs_exist_ok=True)
-
-    def _create_sym_link(self) -> None:
-        self.source_dir.mkdir(exist_ok=True, parents=True)
-        new_path = self.sites_directory / self.source_dir
-
-        new_path.symlink_to(self.source_dir.resolve(), target_is_directory=True)
