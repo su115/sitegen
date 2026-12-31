@@ -10,6 +10,7 @@ from sitegen.helpers.helper import filesize
 from sitegen.seo.seo_scanner import make_scan
 
 config = Config()
+BASE_PATH = Path(__file__).resolve().parent
 
 
 def _cmd_site_names(_: argparse.Namespace) -> None:  # pragma: no cover
@@ -48,6 +49,11 @@ def _cmd_seo_scan(args: argparse.Namespace) -> None:
     make_scan(args.verbose)
 
 
+def _cmd_completion(args: argparse.Namespace) -> None:  # pragma: no cover
+    resource = BASE_PATH / "completions" / f"sitegen_autocompletion.{args.shell}"
+    print(resource.read_text(encoding="utf-8"), end="")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sitegen",
@@ -77,6 +83,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_seo.add_argument("--verbose", action="store_true", help="Verbose output.")
     p_seo.set_defaults(func=_cmd_seo_scan)
 
+    p_completion = subparsers.add_parser("completion", help="Print shell completion script.")
+    p_completion.add_argument("shell", choices=["bash"], help="Target shell.")
+    p_completion.set_defaults(func=_cmd_completion)
     return parser
 
 

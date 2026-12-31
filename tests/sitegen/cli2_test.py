@@ -2,7 +2,7 @@ from unittest import TestCase
 from unittest.mock import patch, Mock, call , ANY
 import argparse 
 from pathlib import Path
-from sitegen.cli2 import _cmd_build, _cmd_init, _cmd_regenerate, _cmd_size, _cmd_seo_scan, build_parser, _cmd_site_names, main
+from sitegen.cli2 import _cmd_build, _cmd_init, _cmd_regenerate, _cmd_size, _cmd_seo_scan, build_parser, _cmd_site_names,_cmd_completion ,main
 
 PATH = 'sitegen.cli2'
 
@@ -49,7 +49,6 @@ class FuncTest(TestCase):
         mock_s.assert_called_once_with('verbose')
 
 
-
 class BuildParserTest(TestCase):
     @patch(PATH+'.argparse.ArgumentParser',autospec=True)
     def test_build_parser(self, mock_a):
@@ -64,6 +63,7 @@ call("--version", default="", help=ANY),
         p_regen = Mock()         
         p_size = Mock()
         p_seo = Mock()
+        p_completion = Mock()
         parser = mock_a.return_value
         subparsers_calls = [
 call("site-names", help=ANY),
@@ -72,9 +72,10 @@ call("init", help=ANY),
 call("regenerate", help=ANY),
 call("size", help=ANY),
 call("seo-scan", help=ANY),
+call("completion", help=ANY),
 ]
         subparsers = parser.add_subparsers.return_value
-        subparsers.add_parser.side_effect =   [p_names,p_build,p_init,p_regen,p_size,p_seo]
+        subparsers.add_parser.side_effect =   [p_names,p_build,p_init,p_regen,p_size,p_seo, p_completion]
 
         r = build_parser()
 
@@ -86,6 +87,7 @@ call("seo-scan", help=ANY),
         p_regen.set_defaults.assert_called_once_with(func=_cmd_regenerate)
         p_size.set_defaults.assert_called_once_with(func=_cmd_size)
         p_seo.set_defaults.assert_called_once_with(func=_cmd_seo_scan)
+        p_completion.set_defaults.assert_called_once_with(func=_cmd_completion)
         subparsers.add_parser.assert_has_calls(subparsers_calls)
 
     @patch(PATH+'.build_parser',autospec=True)
