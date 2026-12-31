@@ -80,3 +80,16 @@ class ContentTest(TestCase):
         result = {k: v for k, v in obj.get_items()}
 
         self.assertEqual(expected, result)
+
+
+
+
+    def test_items_with_prefix(self):
+        dictionary = {"id": 1, "nested_d":  2, "nested_l": 3, "other_t": True, 'identiacation':'num'}
+        obj = Content()
+        obj.setup_fields(**dictionary)
+        expected = {'id': 1, 'identiacation':'num'}
+
+        result = {k: v for k, v in obj.get_items(prefix='id')}
+
+        self.assertEqual(expected, result)
