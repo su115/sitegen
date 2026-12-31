@@ -43,9 +43,10 @@ class Content:
     def has_attr(self, attr: str) -> bool:
         return hasattr(self, attr)
 
-    def get_items(self) -> Iterator[tuple[str, Any]]:
+    def get_items(self, prefix: str = "") -> Iterator[tuple[str, Any]]:
         for key in self._kwargs:
-            yield key, self.__dict__[key]
+            if prefix == "" or (isinstance(key, str) and key.startswith(prefix)):
+                yield key, self.__dict__[key]
 
     def get_content_dict(self) -> dict[str, Any]:
         return copy.deepcopy(self._kwargs)

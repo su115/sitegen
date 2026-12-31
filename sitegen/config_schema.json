@@ -1,7 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Configuration Schema",
-  "type": "object",
   "properties": {
     "template_directory": {"type": "string"},
     "sites_directory": {"type": "string"},
@@ -11,13 +8,11 @@
     "jinja2_strict": {"type": "boolean"},
     "auto_comments": {"type": "boolean"},
     "json_schema_disable": {"type": "boolean"},
-    "site_url": {"type": "string","format": "uri"},
-    "seo_scanner_exclude": {"type": "array", "items": {"type": "string"}},
-    "seo_scanner_urls": {"type": "array", "items": {"type": "string"}},
+    "site_url": {"type": "string"},
+    "seo_scanner_exclude": {"elements": {"type": "string"}},
+    "seo_scanner_urls": {"elements": {"type": "string"}},
     "data_config": {
-      "type": "array",
-      "items": {
-        "type": "object",
+      "elements": {
         "properties": {
           "data_path": {"type": "string"},
           "template_name": {"type": "string"},
@@ -25,28 +20,8 @@
           "prefix": {"type": "string"},
           "lang": {"type": "string"},
           "version": {"type": "string"}
-        },
-        "required": [
-          "data_path",
-          "template_name",
-          "prefix",
-          "site_name",
-          "lang",
-          "version"
-        ]
+        }
       }
     }
-  },
-  "required": [
-    "template_directory",
-    "sites_directory",
-    "js_asset_path",
-    "css_asset_path",
-    "jinja2_strict",
-    "minify",
-    "auto_comments",
-    "json_schema_disable",
-    "site_url",
-    "data_config"
-  ]
+  }
 }

@@ -1,13 +1,6 @@
 {
-  "type": "object",
   "properties": {
-    "title_data": {
-      "type": "string"
-    },
-    "footer_data": {
-      "type": "string"
-    }
-  },
-  "required": ["footer_data","title_data"],
-  "additionalProperties": false
+    "title_data": {"type": "string"},
+    "footer_data": {"type": "string"}
+  }
 }
