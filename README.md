@@ -1,6 +1,9 @@
 # Documentation
 ## Install
 ```sh
+# autocompletion
+source <(sitegen completion bash)
+
 # install by pip
 pip install 'git+https://github.com/su115/sitegen.git#main'
 
