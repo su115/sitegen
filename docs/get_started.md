@@ -1,87 +1,153 @@
 # Get started
+
 ## Install
+
 ```sh
-# install by pip
-pip install git+https://github.com/su115/sitegen.git#main
+# Install by pip
+pip install 'git+https://github.com/su115/sitegen.git#main'
 
 # OR
 
-# install by poetry
-poetry add git+https://github.com/su115/sitegen.git#main
+# Install by poetry
+poetry add 'git+https://github.com/su115/sitegen.git#main'
 ```
 
 ## Start
+
 ```sh
 # Initialize environment
 sitegen init
-# sitegen.yaml created [OK]
+
+# sitegen.toml created [OK]
 # templates/ created [OK]
 # generation_artifacts/ created [OK]
 
 # Check available sites
 sitegen site-names
+
 # /sites/example_en.html
 
-# Build site (relies on sitegen.yaml)
+# Build site (relies on sitegen.toml)
 sitegen build --site /sites/example_en.html --data data/main_common.json
 
-# Or regenerate all sites in sitegen.yaml
+# Regenerate all sites defined in sitegen.toml
 sitegen regenerate
 
-# Check artifacts site
+# Check generated artifacts size
 sitegen size
 
-# Make very basic SEO checks
+# Run basic SEO checks
 sitegen seo-scan
 ```
-### Configuration
-```yaml
-template_directory: "./templates/"
-# templates files are here. (.j2 .css .js)
 
-sites_directory:  "./generation_artifacts"
-# generation artifacts are here, this directory is treateded as / for whole site
-# it's ok to run `python3 -m http.server` inside
+## Configuration
 
-js_asset_path: "/assets/js/"
-css_asset_path: "/assets/css/"
-# Both directories is for assets
+The configuration file is `sitegen.toml`.
 
+```toml
+template_directory = "./templates/"
+sites_directory = "./generation_artifacts"
 
-jinja2_strict: True
-# StrictUndefined if True and ChainableUndefined if False
+js_asset_path = "/assets/js/"
+css_asset_path = "/assets/css/"
 
-minify: False
-# Triger to minify (html, js, css) 
+jinja2_strict = true
+minify = false
+auto_comments = true
+json_schema_disable = false
 
-auto_comments: True
-# Wrap each block into comments, good for debug.
+seo_scanner_exclude = []
+seo_scanner_urls = ["http://extra.example.com"]
 
-json_schema_disable: True
-# Disable template/template_name/content_data.schema and dont validate input JSON
+source_dir = "sources/"
 
-seo_scanner_exclude: []
-# Files to be excluded by seo scanner
+site_url = "http://example.com"
 
-
-source_dir: "sources/"
-# Files which is used as source (img, icon etc), will be available from `sites_directory`
-
-site_url: "http://example.com"
-# Url for site
-
-data_config:
-    - data_path: data/main_common.json
-      # JSON file, input data for template
-
-      template_name: example
-      prefix: /sites/
-      site_name: example_en.html
-      # site_name and prefix  will combined and should be uniq
-
-      lang: en
-      version: 'xxxx'
-      # version for JS and CSS assets
-
+[[data_config]]
+data_path = "data/main_common.json"
+template_name = "example"
+prefix = "/sites/"
+site_name = "example_en.html"
+lang = "en"
+version = "xxxx"
 ```
+
+### Configuration parameters
+
+#### Directories
+
+```toml
+template_directory = "./templates/"
+sites_directory = "./generation_artifacts"
+source_dir = "sources/"
+```
+
+- `template_directory`: Directory containing templates (`.j2`), CSS, and JS files.
+- `sites_directory`: Directory where generated site artifacts are stored. This directory acts as the root of the generated website. You can serve it using `python3 -m http.server`.
+- `source_dir`: Directory containing source assets such as images and icons. These assets are made available in `sites_directory`.
+
+#### Assets
+
+```toml
+js_asset_path = "/assets/js/"
+css_asset_path = "/assets/css/"
+```
+
+- `js_asset_path`: URL path for JavaScript assets.
+- `css_asset_path`: URL path for CSS assets.
+
+#### Rendering
+
+```toml
+jinja2_strict = true
+minify = false
+auto_comments = true
+json_schema_disable = false
+```
+
+- `jinja2_strict`: Enables `StrictUndefined` when `true`. Uses `ChainableUndefined` when `false`.
+- `minify`: Enables minification of HTML, JavaScript, and CSS.
+- `auto_comments`: Wraps generated blocks in comments. Useful for debugging.
+- `json_schema_disable`: Disables JSON Schema validation for template input data when `true`.
+
+#### SEO scanner
+
+```toml
+seo_scanner_exclude = []
+seo_scanner_urls = ["http://extra.example.com"]
+```
+
+- `seo_scanner_exclude`: List of files excluded from SEO scanning.
+- `seo_scanner_urls`: Additional URLs to be included in SEO scanning.
+
+#### Site configuration
+
+```toml
+site_url = "http://example.com"
+```
+
+- `site_url`: Base URL of the website.
+
+#### Data configuration
+
+Each `data_config` entry defines a site to be generated.
+
+```toml
+[[data_config]]
+data_path = "data/main_common.json"
+template_name = "example"
+prefix = "/sites/"
+site_name = "example_en.html"
+lang = "en"
+version = "xxxx"
+```
+
+- `data_path`: Path to the JSON input data used by the template.
+- `template_name`: Name of the template.
+- `prefix`: URL prefix for the generated site.
+- `site_name`: Name of the generated site file.
+- `lang`: Language code of the site.
+- `version`: Version identifier for JavaScript and CSS assets.
+
+The combination of `prefix` and `site_name` must be unique.
 
