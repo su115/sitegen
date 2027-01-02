@@ -1,6 +1,6 @@
 from unittest import TestCase
 from unittest.mock import MagicMock, Mock, patch, call
-
+from pathlib import Path
 from sitegen.core.site import Block
 from sitegen.core.collector import Collector
 
@@ -249,8 +249,22 @@ class WriteAssetsTest(TestCase):
         config.sites_directory.__truediv__.assert_has_calls(sites_directory_calls)
         
 
-       
- 
+class CheckBlockNameFile(TestCase):
+    def test__check_block_name_files_ok(self):
+        f1 = Path('templates/f1.j2')
+        f2 = Path('templates/lib/f2.j2')
+        template_dir = Mock()
+        template_dir.rglob.return_value = [f1,f2]      
 
+        Collector._check_block_name_files(template_dir)
+
+    def test__check_block_name_files_err(self):
+        f1 = Path('templates/f1.j2')
+        f2 = Path('templates/lib/f1.j2')
+        template_dir = Mock()
+        template_dir.rglob.return_value = [f1,f2]      
+
+        with self.assertRaises(ValueError): 
+            Collector._check_block_name_files(template_dir)
 
 

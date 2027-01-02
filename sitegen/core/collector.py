@@ -42,11 +42,21 @@ class Collector:
         return new_list
 
     @classmethod
+    def _check_block_name_files(cls, template_dir: Path) -> None:
+        names = []
+        for block_path in template_dir.rglob("*.j2"):
+            if block_path.name in names:
+                msg = f"Duplication of block_name found! {block_path.name!r} should be uniq block_name! {block_path!s}"
+                raise ValueError(msg)
+            names.append(block_path.name)
+
+    @classmethod
     def _setup_blocks(cls, block_list: list[Block], template_dir: Path, template_name: str) -> None:
         if not template_dir.is_dir():
             msg = f"{template_dir!s} is not a directory!"
             raise ValueError(msg)
 
+        cls._check_block_name_files(template_dir)
         for block in block_list:
             for block_path in template_dir.rglob("*.j2"):
                 if block_path.stem == block.block_name and block_path.stem != ENTRY_POINT:
