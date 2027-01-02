@@ -14,7 +14,7 @@ class FuncTest(TestCase):
         
         _cmd_build(Mock(site='/sites/some_site.html',data='data/some_data.json',version='yyyy'))
 
-        mock_C.return_value.load_config.return_value.build.assert_called_once_with(site_name='some_site.html',content_data_path=Path('data/some_data.json'), version='yyyy',prefix='/sites')
+        mock_C.return_value.load_config.return_value.build.assert_called_once_with(site_name='some_site.html',content_data_path=Path('data/some_data.json'), prefix='/sites')
 
     @patch(PATH+'.Controller',autospec=True)
     def test__cmd_init(self, mock_C):
@@ -57,7 +57,6 @@ class BuildParserTest(TestCase):
         p_build_calls = [
 call("--site", required=True, help=ANY),
 call("--data", required=True, help=ANY),
-call("--version", default="", help=ANY),
 ]
         p_init = Mock()
         p_regen = Mock()         

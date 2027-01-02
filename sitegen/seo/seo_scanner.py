@@ -47,5 +47,7 @@ def make_scan(verbose: bool = False) -> None:
         sys.exit(1)
     else:
         sys.exit(0)
+
+
 if __name__ == "__main__":  # pragma: no cover
     make_scan()

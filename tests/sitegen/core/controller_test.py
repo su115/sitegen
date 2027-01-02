@@ -51,62 +51,6 @@ class ControllerTest(TestCase):
 
         self.assertTrue(hasattr(r,'fire'))
         self.assertEqual('house',r.fire)
-       
-    @patch(PATH+'.SafePath',autospec=True)
-    def test__create_asset_file(self, mock_safepath):
-        asset_file = MagicMock()
-        self.cfg.sites_directory = MagicMock()
-        self.cfg.sites_directory.__truediv__.return_value = asset_file
-        safe_asset_file = mock_safepath.return_value
-
-        r = self.c._create_asset_file('rel_path','content')
-
-        self.assertEqual('rel_path', r)
-        self.assertEqual([asset_file],self.c.build_artifacts)
-        mock_safepath.assert_called_once_with(asset_file.__str__.return_value)
-        safe_asset_file.write_text_if_changed.assert_called_once_with('content', encoding="utf-8")
-
-    @patch(PATH+'.Controller._create_asset_file',autospec=True)
-    def test__create_asset_links(self, mock_c):
-        asset_dict = {'block_js': 'JS', 'block_css': 'CSS'}        
-        calls = [
-call(self.c,Path('css_asset_path/template_name_xxxx.css'),'CSS'),
-call(self.c,Path('js_asset_path/template_name_xxxx.js'),'JS'),
-]
-
-        self.c._create_asset_links(asset_dict,'template_name', '')
-
-        mock_c.assert_has_calls(calls) 
-
-
-
-    @patch(PATH+'.Controller._create_asset_file',autospec=True)
-    def test__create_asset_links_another_version(self, mock_c):
-        asset_dict = {'block_js': 'JS', 'block_css': 'CSS'}        
-        calls = [
-call(self.c,Path('css_asset_path/template_name_xxxy.css'),'CSS'),
-call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
-]
-
-        self.c._create_asset_links(asset_dict,'template_name', 'xxxy')
-
-        mock_c.assert_has_calls(calls) 
-
-    def test__get_asset_links(self):
-        expected ={'css_link': "css_asset_path/template_name_xxxx.css", 'js_link': "js_asset_path/template_name_xxxx.js"}
- 
-        r = self.c._get_asset_links('template_name','')
-
-        self.assertEqual(expected, r)
-
-
-    def test__get_asset_links_another_version(self):
-        expected ={'css_link': "css_asset_path/template_name_version.css", 'js_link': "js_asset_path/template_name_version.js"}
- 
-        r = self.c._get_asset_links('template_name','version')
-
-        self.assertEqual(expected, r)
-
 
 
     @patch(PATH+'.Collector.collect_blocks',autospec=True)
@@ -146,17 +90,17 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
 
 
     
-    @patch(PATH+'.Controller._get_asset_links',autospec=True)
+    @patch(PATH+'.Collector.write_assets',autospec=True)
     @patch(PATH+'.Jinja2Parser',autospec=True)
     def test__parse_template(self,mock_j,mock_cc):
         mock_j.return_value.parse_block.return_value = {'some':'data'}
         mock_cc.return_value = {'main':'data3221'}
 
-        r = self.c._parse_template(['block_1'],'template_name','content_data','version')
+        r = self.c._parse_template(['block_1'],'template_name','content_data')
 
 
         self.assertEqual('data3221',r)
-        mock_cc.assert_called_once_with(self.c,template_name='template_name', version='version')
+        mock_cc.assert_called_once_with(config=self.cfg,template_name='template_name', blocks=['block_1'])
         mock_j.assert_called_once_with(config=self.cfg,content_data='content_data')
         mock_j.return_value.parse_block.assert_called_once_with(block='block_1',inline_blocks={'main':'data3221','some':'data'})
 
@@ -172,7 +116,6 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
         
         self.c._write_template_content('site_name','file_content', prefix='/prefix')
 
-        self.assertEqual([site_file],self.c.build_artifacts)
         mock_safepath.assert_called_once_with(site_file.__str__.return_value)
         safe_site_file.write_text_if_changed.assert_called_once_with(mock_m.return_value)
         mock_m.assert_called_once_with('file_content',remove_comments=True, remove_empty_space=True)
@@ -188,7 +131,6 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
         
         self.c._write_template_content('site_name','file_content', prefix='/prefix')
 
-        self.assertEqual([site_file],self.c.build_artifacts)
         mock_safepath.assert_called_once_with(site_file.__str__.return_value)
         safe_site_file.write_text_if_changed.assert_called_once_with('file_content')
         mock_m.assert_not_called()
@@ -201,20 +143,18 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
 
         self.assertEqual(Path('template_directory/template_name'),r)
 
-    @patch(PATH+'.Controller._write_assets',autospec=True)
     @patch(PATH+'.Controller._write_template_content',autospec=True)
     @patch(PATH+'.Controller._parse_template',autospec=True)
     @patch(PATH+'.Controller._get_contents',autospec=True)
     @patch(PATH+'.Controller._get_blocks',autospec=True)
-    def test_build(self, mock_b,mock_c,mock_p,mock_w, mock_wa):
+    def test_build(self, mock_b,mock_c,mock_p,mock_w):
         self.cfg.get_data_config_value.return_value='template_name'
-        self.c.build('content_data_path','site_name','prefix','version')
+        self.c.build('content_data_path','site_name','prefix')
 
         mock_b.assert_called_once_with(self.c,template_name='template_name')
         mock_c.assert_called_once_with(self.c,template_name='template_name',content_data_path='content_data_path')
-        mock_p.assert_called_once_with(self.c,blocks=mock_b.return_value,template_name='template_name',content_data=mock_c.return_value,version='version')
+        mock_p.assert_called_once_with(self.c,blocks=mock_b.return_value,template_name='template_name',content_data=mock_c.return_value)
         mock_w.assert_called_once_with(self.c,site_name='site_name',file_content=mock_p.return_value, prefix='prefix')
-        mock_wa.assert_called_once_with(self.c,blocks=mock_b.return_value,version='version',template_name='template_name')
         self.cfg.get_data_config_value.assert_called_once_with('template_name',site_name='site_name',prefix='prefix')
         self.cfg.check_site_name.assert_called_once_with(prefix='prefix',site_name='site_name')
 
@@ -236,7 +176,6 @@ call(self.c,Path('js_asset_path/template_name_xxxy.js'),'JS'),
         mock_b.assert_called_once_with(self.c,
 site_name='t',
 content_data_path=Path('data_path'),
-version='version',
 prefix='prefix',
 )
         mock_g.assert_called_once()
@@ -250,23 +189,5 @@ prefix='prefix',
         site_mapper.write_robots.assert_called_once()
         site_mapper.write_sitemap.assert_called_once()        
 
-    def test_artifacts(self):
-        self.c.build_artifacts = ['a','b','b']
-
-        r = self.c.artifacts
-
-        self.assertEqual(['a','b'],r)
-
-
-    @patch(PATH+'.Controller._create_asset_links',autospec=True)
-    @patch(PATH+'.Collector.collect_assets',autospec=True)
-    def test__write_assets(self, mock_collect, mock_create):
-
-        self.c._write_assets('blocks','template_name','version')
-    
-        mock_collect.assert_called_once_with(blocks='blocks',minify=self.cfg.minify,add_comment=self.cfg.auto_comments)
-        mock_create.assert_called_once_with(self.c,assets_dict=mock_collect.return_value,template_name='template_name',version='version')
-
-
-        
+       
 

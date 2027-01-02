@@ -18,8 +18,7 @@
           "template_name": {"type": "string"},
           "site_name": {"type": "string"},
           "prefix": {"type": "string"},
-          "lang": {"type": "string"},
-          "version": {"type": "string"}
+          "lang": {"type": "string"}
         }
       }
     }
