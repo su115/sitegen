@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from jinja2 import ChainableUndefined, Environment, FileSystemLoader, StrictUndefined, Template
+from markupsafe import Markup
 
 from sitegen.core.config import Config
 from sitegen.core.site import Block, Content
@@ -24,13 +25,13 @@ class Jinja2Parser:
             self.env = Environment(
                 loader=FileSystemLoader("."),
                 undefined=StrictUndefined,
-                autoescape=False,
+                autoescape=True,
             )
         else:
             self.env = Environment(
                 loader=FileSystemLoader("."),
                 undefined=ChainableUndefined,
-                autoescape=False,
+                autoescape=True,
             )
 
     def _get_template(self, block: Block) -> Template:
@@ -38,7 +39,7 @@ class Jinja2Parser:
         template_path = block.template_j2_path
         return self.env.get_template(str(template_path))
 
-    def parse_block(self, block: Block, inline_blocks: dict[str, str]) -> dict[str, str]:
+    def parse_block(self, block: Block, inline_blocks: dict[str, Markup | str]) -> dict[str, Markup]:
         print(f"Parse block: {block.block_name!r} ...", end="")
         template = self._get_template(block)
         inline_content = Content().setup_fields(**inline_blocks)  # type: ignore
@@ -51,7 +52,8 @@ class Jinja2Parser:
 
         print(" [OK]")
 
-        return self._split_content(block.block_name, result)
+        parts = self._split_content(block.block_name, result)
+        return {name: Markup(html) for name, html in parts.items()}
 
     def _comment_result(self, block_name: str, data: str) -> str:
         if self.config.auto_comments:

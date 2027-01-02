@@ -32,7 +32,7 @@ _sitegen_completion() {
                     ;;
             esac
 
-            COMPREPLY=( $(compgen -W "--site --data --version -h --help" -- "$cur") )
+            COMPREPLY=( $(compgen -W "--site --data -h --help" -- "$cur") )
             ;;
 
         seo-scan)

@@ -5,11 +5,13 @@ from sitegen.seo.seo_scanner import PageScanner, make_scan
 PATH = 'sitegen.seo.seo_scanner'
 
 class MakeScanTest(TestCase):
+    @patch(PATH+'.sys.exit',autospec=True)
     @patch(PATH+'.PageScanner',autospec=True)
     @patch(PATH+'.load_rules',autospec=True)
     @patch(PATH+'.Config',autospec=True)
-    def test_make_scan(self, mock_sc,mock_load,mock_ps):
-        
+    def test_make_scan(self, mock_sc,mock_load,mock_ps, mock_e):
+        mock_ps.return_value.results = []        
+
         make_scan('verbose')
 
         mock_sc.assert_called_once()
@@ -19,6 +21,28 @@ class MakeScanTest(TestCase):
 
         mock_ps.return_value.verify.assert_called_once()
         mock_ps.return_value.show.assert_called_once_with(verbose='verbose')
+        mock_e.assert_called_once_with(0)
+
+
+
+    @patch(PATH+'.sys.exit',autospec=True)
+    @patch(PATH+'.PageScanner',autospec=True)
+    @patch(PATH+'.load_rules',autospec=True)
+    @patch(PATH+'.Config',autospec=True)
+    def test_make_scan_err_found(self, mock_sc,mock_load,mock_ps, mock_e):
+        mock_ps.return_value.results = ['TITILE-01']        
+
+        make_scan('verbose')
+
+        mock_sc.assert_called_once()
+        mock_sc.return_value.load_config.assert_called_once()
+        mock_load.assert_called_once()
+        mock_ps.assert_called_once_with(sconfig=mock_sc.return_value.load_config.return_value,rules=mock_load.return_value)
+
+        mock_ps.return_value.verify.assert_called_once()
+        mock_ps.return_value.show.assert_called_once_with(verbose='verbose')
+        mock_e.assert_called_once_with(1)
+
 
 
 class PageScannerTest(TestCase):

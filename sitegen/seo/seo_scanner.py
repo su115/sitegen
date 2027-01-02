@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sys
+
 from sitegen.core.config import Config
 from sitegen.seo.rules import load_rules
 from sitegen.seo.seo_core import BaseRule, PageContext, Result
@@ -40,6 +42,11 @@ def make_scan(verbose: bool = False) -> None:
 
     pscann.verify()
     pscann.show(verbose=verbose)
+
+    if pscann.results:
+        sys.exit(1)
+    else:
+        sys.exit(0)
 
 
 if __name__ == "__main__":  # pragma: no cover

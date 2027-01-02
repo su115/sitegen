@@ -1,6 +1,7 @@
 from unittest import TestCase
 from unittest.mock import ANY, MagicMock, Mock, patch
 
+from markupsafe import Markup
 from sitegen.core.jinja2_parser import Jinja2Parser, StrictUndefined, ChainableUndefined
 
 PATH = "sitegen.core.jinja2_parser"
@@ -22,7 +23,7 @@ class Jinja2ParserTest(TestCase):
         mock_env.assert_called_once_with(
             loader=mock_fsl.return_value,
             undefined=StrictUndefined,
-            autoescape=False,
+            autoescape=True,
         )
         self.assertEqual(expected_env, mock_env.return_value.globals)
         self.assertEqual(mock_env.return_value.get_template.return_value, result)
@@ -34,6 +35,7 @@ class Jinja2ParserTest(TestCase):
         jp = Jinja2Parser(Mock(template_dir="block_dir"), "content_data", debug=True)
         block = Mock(block_name="b1", content="block_cont")
         template = mock_gt.return_value
+        mock_spl.return_value = {'name': 'value'}
 
         result = jp.parse_block(block, inline_blocks={"some": "staff"})
 
@@ -42,7 +44,7 @@ class Jinja2ParserTest(TestCase):
         mock_spl.assert_called_once_with(jp, "b1", template.render.return_value)
         inline_dict = template.render.call_args.kwargs["inline_blocks"].get_content_dict()
         self.assertEqual({"some": "staff"}, inline_dict)
-        self.assertEqual(mock_spl.return_value, result)
+        self.assertEqual({'name': Markup('value')}, result)
 
     def test__split_content_slit(self):
         data = "data1\n<!-- SPLIT -->\ndata2"
@@ -88,7 +90,7 @@ class Jinja2ParserTest(TestCase):
         jp._setup()
 
         self.assertEqual(mock_e.return_value,jp.env)
-        mock_e.assert_called_once_with(loader=ANY,undefined=StrictUndefined,autoescape=False)
+        mock_e.assert_called_once_with(loader=ANY,undefined=StrictUndefined,autoescape=True)
 
  
     @patch(PATH+'.Environment',autospec=True)
@@ -98,6 +100,6 @@ class Jinja2ParserTest(TestCase):
         jp._setup()
 
         self.assertEqual(mock_e.return_value,jp.env)
-        mock_e.assert_called_once_with(loader=ANY,undefined=ChainableUndefined,autoescape=False)
+        mock_e.assert_called_once_with(loader=ANY,undefined=ChainableUndefined,autoescape=True)
 
                

@@ -25,7 +25,6 @@ def _cmd_build(args: argparse.Namespace) -> None:
     Controller(config).load_config().build(
         site_name=site_path.name,
         content_data_path=Path(args.data),
-        version=args.version,
         prefix=str(site_path.parent),
     )
 
@@ -67,7 +66,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_build = subparsers.add_parser("build", help="Validate all blocks and build final static HTML site.")
     p_build.add_argument("--site", required=True, help="Site name or path with prefix")
     p_build.add_argument("--data", required=True, help="Path to content data file or directory")
-    p_build.add_argument("--version", default="", help="Assets version")
     p_build.set_defaults(func=_cmd_build)
 
     p_init = subparsers.add_parser("init", help="Initialize basic framework files.")

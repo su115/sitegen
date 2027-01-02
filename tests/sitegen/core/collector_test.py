@@ -1,6 +1,6 @@
 from unittest import TestCase
-from unittest.mock import MagicMock, Mock, patch
-
+from unittest.mock import MagicMock, Mock, patch, call
+from pathlib import Path
 from sitegen.core.site import Block
 from sitegen.core.collector import Collector
 
@@ -224,5 +224,47 @@ class SetupBlockTest(TestCase):
 
 
 
+class WriteAssetsTest(TestCase):
+    @patch(PATH + '.SafePath', autospec=True)
+    @patch(PATH + '.Collector.collect_assets',autospec=True)
+    def test_write_assets(self, mock_c, mock_s):
+        mock_c.return_value = {'block_css':'CSS', 'block_js': 'JS'}
+        config = MagicMock()
+        config.sites_directory.__truediv__.return_value = 'sites_directory'
+        js_rel_path = config.js_asset_path.__truediv__.return_value
+        css_rel_path = config.css_asset_path.__truediv__.return_value
+        js_rel_path.__str__.return_value = '/js_rel_path'
+        css_rel_path.__str__.return_value = '/css_rel_path'
+        calls = [call('CSS',encoding='utf-8'),call('JS',encoding='utf-8')]
+        sites_directory_calls = [call('css_rel_path'),call('js_rel_path')]
+        expected = {'css_link': '/css_rel_path','js_link':'/js_rel_path'}
+
+        result = Collector.write_assets(config=config, blocks='blocks', template_name='template_name')
+
+        config.css_asset_path.__truediv__.assert_called_once_with('template_name_2c56c360580420d293172f42d85dfbed.css')
+        
+        config.js_asset_path.__truediv__.assert_called_once_with('template_name_5bc06f5800d415cc95e1349edbaca425.js')
+        mock_s.return_value.write_text_if_changed.assert_has_calls(calls)
+        self.assertEqual(expected,result)
+        config.sites_directory.__truediv__.assert_has_calls(sites_directory_calls)
+        
+
+class CheckBlockNameFile(TestCase):
+    def test__check_block_name_files_ok(self):
+        f1 = Path('templates/f1.j2')
+        f2 = Path('templates/lib/f2.j2')
+        template_dir = Mock()
+        template_dir.rglob.return_value = [f1,f2]      
+
+        Collector._check_block_name_files(template_dir)
+
+    def test__check_block_name_files_err(self):
+        f1 = Path('templates/f1.j2')
+        f2 = Path('templates/lib/f1.j2')
+        template_dir = Mock()
+        template_dir.rglob.return_value = [f1,f2]      
+
+        with self.assertRaises(ValueError): 
+            Collector._check_block_name_files(template_dir)
 
 

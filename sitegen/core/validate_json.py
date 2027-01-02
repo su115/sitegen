@@ -96,7 +96,7 @@ class SchemaError(Exception):
 
 
 class SchemaValidator:
-    def __init__(self, error_scope: int = 5, print_err: bool = False, raise_err: bool = False) -> None:
+    def __init__(self, error_scope: int = 5, print_err: bool = False, raise_err: bool = True) -> None:
         self.error_scope = error_scope
         self.print_err = print_err
         self.raise_err = raise_err
